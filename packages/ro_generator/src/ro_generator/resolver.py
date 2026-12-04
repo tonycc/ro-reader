@@ -474,17 +474,20 @@ def _resolve_row(
         if require_customer_po:
             messages.append(qty_msg)
             return None, messages
-        messages.append(
-            ValidationMessage(
-                kind="warning",
-                code=qty_msg.code,
-                message=f"客户 PO 缺失，quantity 按 0 处理：{qty_msg.message}",
-                sheet=qty_msg.sheet,
-                row=qty_msg.row,
-                field=qty_msg.field,
-                severity="low",
+        # Invoice 视角不需要客户 PO 数量；客户 PO 缺失属业务常态，不刷噪音告警。
+        # 仅当客户 PO 存在但 Item 对位歧义时保留低优先级提示。
+        if qty_msg.code != CODE_QTY_MISSING:
+            messages.append(
+                ValidationMessage(
+                    kind="warning",
+                    code=qty_msg.code,
+                    message=f"客户 PO 缺失，quantity 按 0 处理：{qty_msg.message}",
+                    sheet=qty_msg.sheet,
+                    row=qty_msg.row,
+                    field=qty_msg.field,
+                    severity="low",
+                )
             )
-        )
         quantity: Decimal = Decimal("0")
     else:
         quantity = cast(Decimal, qty_raw)

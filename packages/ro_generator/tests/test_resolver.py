@@ -703,6 +703,24 @@ class TestCustomerPoItemMatching:
         msg = next(m for m in result.messages if m.code == CODE_QTY_ITEM_MISMATCH)
         assert msg.kind == "warning"
 
+    def test_missing_customer_po_does_not_warn_when_customer_po_not_required(
+        self,
+    ) -> None:
+        """Invoice 视角（require_customer_po=False）缺少客户PO时不产生噪音告警。"""
+        products = build_product_index_from_rows((COMBO_PRODUCT,))
+        po_row = basic_po_row(**{"FINALQTY": 100})
+        result = resolve_po_rows(
+            (po_row,),
+            products,
+            "4500030844",
+            customer_po_rows=(),
+            require_customer_po=False,
+        )
+
+        assert len(result.lines) == 1
+        assert result.lines[0].quantity == Decimal("0")
+        assert all(m.code != CODE_QTY_MISSING for m in result.messages)
+
 
 # ————————————————————————————————————————
 # 价格按链段读取
