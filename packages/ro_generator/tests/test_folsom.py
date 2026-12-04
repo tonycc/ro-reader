@@ -66,6 +66,7 @@ def test_folsom_all_link_pi_dynamic_address_and_db_pricing(
         context=folsom_context,
     )
     assert res_f.status == "success"
+    assert res_f.warnings == ()
     assert res_f.preview is not None
     assert res_f.preview.resolved_values["bill_to"] == "FOLSOM OF FLORIDA"
     assert res_f.preview.resolved_values["ship_to_line3"] == "ODESSA, FL 33556"
@@ -212,6 +213,7 @@ def test_folsom_invoice_group_variants_and_independent_pl_cartons(
         context=folsom_context,
     )
     assert al_pl.status == "success"
+    assert al_pl.warnings == ()
     assert al_pl.preview is not None
     assert al_pl.preview.resolved_values["ship_to"] == "FOLSOM OF FLORIDA"
     l1, l2 = al_pl.preview.lines[0], al_pl.preview.lines[1]

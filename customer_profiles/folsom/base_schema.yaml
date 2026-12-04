@@ -46,7 +46,6 @@ field_aliases:
     etd_on_board: ETD
     eta: ETA
     balance_qty: BALANCE
-    total_cbm: 体积
   客户PO:
     purchasing_document: "PO#"
     order_quantity: QTY
