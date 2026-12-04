@@ -649,7 +649,8 @@ onUnmounted(() => {
 
 .source-tag {
   display: inline-block; font-family: var(--mono); font-size: 11px;
-  border-radius: 4px; padding: 2px 6px; white-space: nowrap;
+  border-radius: 4px; padding: 2px 6px; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45;
 }
 .source-tag.base { background: #eef3f9; color: #2b3a51; }
 .source-tag.computed { background: #f3e8ff; color: #6d28d9; }
@@ -698,6 +699,7 @@ onUnmounted(() => {
 
 .popover-body { padding: 10px 14px 12px; }
 .popover-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 12px; line-height: 1.5; }
+.popover-row > :not(.popover-key) { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .popover-row + .popover-row { border-top: 1px solid #f5f7fa; }
 .popover-key { flex-shrink: 0; width: 52px; color: var(--muted); font-weight: 700; font-size: 11px; }
 .popover-rule { color: var(--muted); font-size: 11px; line-height: 1.45; }
