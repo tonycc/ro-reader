@@ -417,3 +417,12 @@ def test_pl_po_no_comes_from_po_record(context: GenerationContext, seller: str) 
     assert all(
         entry["sheet"] == "PO RECORD 2026" and entry["field"] == "PO#" for entry in po_entries
     )
+    rules_by_field = {
+        str(entry["preview_field"]): str(entry["rule"])
+        for entry in preview.source_entries
+        if str(entry.get("preview_field", "")).startswith("line[0].")
+    }
+    assert rules_by_field["line[0].carton_count"] == "QUANTITY / DATA BASE round value"
+    assert rules_by_field["line[0].net_weight"].endswith("N/W × CTNS")
+    assert rules_by_field["line[0].gross_weight"].endswith("G/W × CTNS")
+    assert rules_by_field["line[0].cbm"] == "DATA BASE CBM（或 L × W × H / 1,000,000）× CTNS"

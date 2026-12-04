@@ -381,14 +381,14 @@ for _seller in ("GS PTE", "EMAX PTE", "SK"):
         "source_field": "po_no",
     }
     _PROFILE_LINE_OVERRIDES[("shefish", "PL", _seller, "carton_count")] = {
-        "rule": "本月出货数量 / DATA BASE round value",
+        "rule": "QUANTITY / DATA BASE round value",
         "source_sheet": SHEET_DATA_BASE,
         "source_field": "carton_qty",
         "source_type": "computed",
         "computed": True,
     }
     _PROFILE_LINE_OVERRIDES[("shefish", "PL", _seller, "cbm")] = {
-        "rule": "DATA BASE 单箱 CBM（或 L × W × H / 1,000,000）× 本月出货箱数",
+        "rule": "DATA BASE CBM（或 L × W × H / 1,000,000）× CTNS",
         "source_sheet": SHEET_DATA_BASE,
         "source_field": "cbm",
         "source_type": "computed",
