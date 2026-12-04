@@ -1,0 +1,118 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-launcher.yml
+
+  publish-release:
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ro-workbench-macos-latest
+          path: artifacts/mac
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ro-workbench-windows-latest
+          path: artifacts/win
+
+      - name: Prepare release assets and notes
+        id: prep
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 scripts/release_version.py)"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            if [[ "${TAG}" != "v${VERSION}" ]]; then
+              echo "::error::Tag ${TAG} 与 VERSION (${VERSION}) 不一致，中止发布"
+              exit 1
+            fi
+          else
+            TAG="v${VERSION}"
+          fi
+
+          mkdir -p release_assets
+          cp "artifacts/mac/赛肯单据工具-${VERSION}-mac.dmg" "release_assets/saiken-document-tools-${VERSION}-mac.dmg"
+          cp "artifacts/win/赛肯单据工具-${VERSION}-windows.zip" "release_assets/saiken-document-tools-${VERSION}-windows.zip"
+          (cd release_assets && sha256sum "saiken-document-tools-${VERSION}-mac.dmg" "saiken-document-tools-${VERSION}-windows.zip" > SHA256SUMS.txt)
+
+          VERSION="${VERSION}" TAG="${TAG}" SHA="${GITHUB_SHA}" RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          tag = os.environ["TAG"]
+          sha = os.environ["SHA"][:7]
+          run_url = os.environ["RUN_URL"]
+
+          readme = Path("README.md").read_text(encoding="utf-8")
+          pattern = rf"^## {re.escape(version)} 更新\s*\n(.*?)(?=^## |\Z)"
+          m = re.search(pattern, readme, flags=re.MULTILINE | re.DOTALL)
+          changelog = m.group(1).strip() if m else f"- 发布赛肯单据工具 {version}。"
+
+          notes = f"""## 赛肯单据工具 {version}
+
+          ### 更新内容
+
+          {changelog}
+
+          ### 下载与升级
+
+          - macOS：下载 `saiken-document-tools-{version}-mac.dmg`。
+          - Windows：下载 `saiken-document-tools-{version}-windows.zip`，完整解压后运行，不能只复制 `.exe`。
+          - 更新前先从托盘退出旧版，再替换程序。安装包不包含或覆盖用户的原始业务 Excel。
+          - PDF 导出需要本机安装 LibreOffice；Excel 导出不依赖 LibreOffice。
+          - `SHA256SUMS.txt` 提供两份安装包的 SHA-256 校验值。
+
+          ### 构建来源
+
+          - 双平台构建：{run_url}
+          - 源提交：`{sha}`（tag `{tag}`）
+          """
+          Path("release_notes.md").write_text("\n".join(line[10:] if line.startswith("          ") else line for line in notes.splitlines()).strip() + "\n", encoding="utf-8")
+          PY
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.prep.outputs.version }}
+          TAG: ${{ steps.prep.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "release_assets/saiken-document-tools-${VERSION}-mac.dmg" \
+              "release_assets/saiken-document-tools-${VERSION}-windows.zip" \
+              "release_assets/SHA256SUMS.txt" \
+              --clobber
+            gh release edit "${TAG}" \
+              --title "赛肯单据工具 ${VERSION}" \
+              --notes-file release_notes.md
+          else
+            gh release create "${TAG}" \
+              "release_assets/saiken-document-tools-${VERSION}-mac.dmg" \
+              "release_assets/saiken-document-tools-${VERSION}-windows.zip" \
+              "release_assets/SHA256SUMS.txt" \
+              --title "赛肯单据工具 ${VERSION}" \
+              --notes-file release_notes.md
+          fi
