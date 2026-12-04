@@ -99,6 +99,29 @@ class CustomerRules(Protocol):
     @property
     def include_customer_po_only_orders(self) -> bool: ...
 
+    @property
+    def per_line_carton_numbering(self) -> bool:
+        """PL 箱号是否每行独立从 1 开始编号（而非全单累计）。"""
+        ...
+
+    def document_date_for_lines(
+        self,
+        lines: tuple[OrderLine, ...],
+        document_type: str,
+        seller: str,
+    ) -> date | None:
+        """返回表头单据日期（如 PI/PO 的下单日期）；不适用或缺失时返回 None。"""
+        ...
+
+    def party_address_overrides(
+        self,
+        lines: tuple[OrderLine, ...],
+        document_type: str,
+        seller: str,
+    ) -> Mapping[str, str]:
+        """返回动态路由的表头地址覆盖（如按 PO 前缀切换 Bill To / Ship To）。"""
+        ...
+
     def category_for_value(self, value: object) -> int | None:
         """把当前客户的 Category 表达转换为核心统一类别编号。"""
 

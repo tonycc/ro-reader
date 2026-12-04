@@ -1,0 +1,104 @@
+document: PO
+header:
+  incoterm: B6
+  payment_terms: B7
+  po_no: G6
+  document_date: G7
+  bill_to: B10
+  bill_to_line2: B11
+  bill_to_line3: B12
+  bill_to_line4: B13
+  ship_to: G10
+  ship_to_line2: G11
+  ship_to_line3: G12
+  ship_to_line4: G13
+  port_of_loading: B15
+  final_destination: B16
+  supplier: G15
+header_fixed:
+  incoterm: LDP USA
+  payment_terms: 90 DAYS EX-FACTORY
+  bill_to: All-Link Household Inc.
+  bill_to_line2: 1555 S Dupont Ave Unit D
+  bill_to_line3: Ontario, California, 91761
+  bill_to_line4: United States of America
+  ship_to: All-Link Household Inc.
+  ship_to_line2: 1555 S Dupont Ave Unit D
+  ship_to_line3: Ontario, California, 91761
+  ship_to_line4: United States of America
+  port_of_loading: China
+  final_destination: USA
+  supplier: STAR EVERLAST LIMITED
+table_header_row: 20
+lines:
+  start_row: 21
+  style_source_row: 21
+  row_fixed:
+    A: CHINA
+  columns:
+    item_number: B
+    upc: C
+    description: D
+    unit_price: E
+    quantity: F
+    amount: G
+    confirmed_ex_factory_date: H
+totals:
+  quantity: F22
+  amount: G22
+  signature:
+    cell: F24
+    value_mode: fixed
+    value: Cindy
+  signature_date:
+    cell: F25
+    value_mode: model_date
+preview_content:
+  title: PURCHASE ORDER
+  template_fields:
+    title: A4
+    seller_info:
+    - A1
+    - A2
+  terms_fields:
+  - incoterm
+  - payment_terms
+  - port_of_loading
+  - final_destination
+  column_labels:
+    A: Country of The Origin
+    item_number: Item Number
+    upc: UPC
+    description: Description
+    unit_price: USD Unit Price
+    quantity: Quantity
+    amount: USD Amount
+    confirmed_ex_factory_date: EX-FACTORY DATE
+  layout:
+    top:
+      left:
+      - seller_info
+      center:
+      - title
+      right: []
+    info:
+      left:
+      - incoterm
+      - payment_terms
+      - bill_to
+      - bill_to_line2
+      - bill_to_line3
+      - bill_to_line4
+      - port_of_loading
+      - final_destination
+      right:
+      - po_no
+      - document_date
+      - ship_to
+      - ship_to_line2
+      - ship_to_line3
+      - ship_to_line4
+      - supplier
+template_version: folsom_2026.1
+template: templates/all_link/po_star_everlast.xlsx
+sheet: PO

@@ -49,6 +49,15 @@ _SPLIT_CONTINUATION_FIELDS: Final[frozenset[str]] = frozenset(
 )
 
 HEADER_FIELD_SPECS: Final[dict[str, HeaderFieldSpec]] = {
+    "etd": HeaderFieldSpec(
+        label="ETD",
+        source_type="base_field",
+        source_sheet=SHEET_PO_RECORD,
+        source_field="etd_on_board",
+        rule="出货记录的 ETD，按发票号筛选",
+        model_attr="etd_on_board",
+        render_keys=("etd",),
+    ),
     "eta": HeaderFieldSpec(
         label="ETA to warehouse",
         source_type="base_field",
@@ -506,6 +515,37 @@ for _seller in ("GS PTE", "EMAX PTE", "SK"):
         }
 
 
+for _seller in ("ALL LINK", "EMAX PTE", "STAR EVERLAST", "GS OD"):
+    for _document in ("PI", "PO"):
+        _PROFILE_HEADER_OVERRIDES[("folsom", _document, _seller, "document_date")] = {
+            "source_type": "base_field",
+            "source_sheet": SHEET_PO_RECORD,
+            "source_field": "order_date",
+            "rule": "PO RECORD B列 ORDER DATE（为空时不回退）",
+            "model_attr": "document_date",
+        }
+    _PROFILE_HEADER_OVERRIDES[("folsom", "PI", _seller, "pi_no")] = {
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "pi_no",
+        "rule": "PO RECORD C列 PI#",
+        "model_attr": "pi_no",
+    }
+    for _document in ("PI", "PO"):
+        _PROFILE_HEADER_OVERRIDES[("folsom", _document, _seller, "po_no")] = {
+            "source_sheet": SHEET_PO_RECORD,
+            "source_field": "po_no",
+            "rule": "PO RECORD D列 PO#",
+            "model_attr": "po_no",
+        }
+    for _document in ("INVOICE", "PL"):
+        _PROFILE_HEADER_OVERRIDES[("folsom", _document, _seller, "invoice_no")] = {
+            "source_sheet": SHEET_PO_RECORD,
+            "source_field": "inv_no",
+            "rule": "PO RECORD Y列 INVOICE#",
+            "model_attr": "invoice_no",
+        }
+
+
 def resolve_header_field_spec(
     field_name: str,
     *,
@@ -615,6 +655,10 @@ def build_header_resolved_values(
         mfr_addr_values = build_manufacturer_address_values(mfr_address, header_key_list)
     resolved_values: dict[str, str] = dict(header_fixed)
     requested_fields = field_names if field_names is not None else header_key_list
+    requested_set = set(requested_fields)
+    for override_key, override_val in model.header_overrides:
+        if override_key in header_key_list or override_key in requested_set:
+            resolved_values[override_key] = override_val
 
     for field_name in requested_fields:
         if field_name in resolved_values:

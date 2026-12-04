@@ -11,6 +11,7 @@ from ro_generator.profiles.base import (
     ProfileAssets,
     ProfileCapabilities,
 )
+from ro_generator.profiles.folsom import create_folsom_profile
 from ro_generator.profiles.pf import create_pf_profile
 from ro_generator.profiles.registry import ProfileRegistry, default_profile_registry
 from ro_generator.profiles.ro import create_ro_profile
@@ -29,6 +30,7 @@ __all__ = [
     "ProfileAssets",
     "ProfileCapabilities",
     "ProfileRegistry",
+    "create_folsom_profile",
     "create_pf_profile",
     "create_ro_profile",
     "create_shefish_profile",

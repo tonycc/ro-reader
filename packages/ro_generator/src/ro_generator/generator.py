@@ -484,22 +484,31 @@ def _preview_invoice_group_from_snapshot(
         )
 
     po_display = ", ".join(summary.po_nos)
-    build = build_document_model(
-        resolution.lines,
-        seller=seller,
-        buyer=buyer,
-        po_no=po_display,
-        invoice_no=invoice_no,
-        doc_type=cast(DocumentType, doc_type),
-    )
-    warnings = resolution.warnings + tuple(
-        message for message in build.messages if message.kind == "warning"
-    )
+    variants = current_rules().document_variants(doc_type, seller, resolution.lines)
+    previews = []
+    errors: list[ValidationMessage] = []
+    all_warnings = list(resolution.warnings)
+    for variant in variants or (None,):
+        build = build_document_model(
+            resolution.lines,
+            seller=seller,
+            buyer=buyer,
+            po_no=po_display,
+            invoice_no=invoice_no,
+            doc_type=cast(DocumentType, doc_type),
+            variant=variant,
+        )
+        errors.extend(message for message in build.messages if message.kind == "blocking_error")
+        all_warnings.extend(message for message in build.messages if message.kind == "warning")
+        if build.model is not None:
+            item = build_preview(build)
+            previews.append(replace(item, title=variant.label) if variant else item)
     return PreviewResult(
-        status="success" if build.model is not None else "error",
-        preview=build_preview(build) if build.model is not None else None,
-        errors=tuple(message for message in build.messages if message.kind == "blocking_error"),
-        warnings=warnings,
+        status="error" if errors or not previews else "success",
+        preview=previews[0] if previews else None,
+        previews=tuple(previews) if variants else (),
+        errors=tuple(errors),
+        warnings=tuple(all_warnings),
     )
 
 
@@ -586,26 +595,31 @@ def _export_invoice_group_from_snapshot(
     output_root = Path(output_dir)
     output_root.mkdir(parents=True, exist_ok=True)
     po_display = ", ".join(summary.po_nos)
-    builds: list[BuildDocumentResult] = []
+    jobs: list[tuple[str, DocumentVariant | None, BuildDocumentResult]] = []
     warnings = list(resolution.warnings)
     for document in normalized_documents:
-        build = build_document_model(
-            resolution.lines,
-            seller=seller,
-            buyer=buyer,
-            po_no=po_display,
-            invoice_no=invoice_no,
-            doc_type=cast(DocumentType, document),
-        )
-        blocking = tuple(message for message in build.messages if message.kind == "blocking_error")
-        warnings.extend(message for message in build.messages if message.kind == "warning")
-        if build.model is None or build.mapping is None:
-            return GenerationResult(
-                status="error",
-                errors=blocking,
-                warnings=tuple(warnings),
+        doc_variants = current_rules().document_variants(document, seller, resolution.lines)
+        for variant in doc_variants or (None,):
+            build = build_document_model(
+                resolution.lines,
+                seller=seller,
+                buyer=buyer,
+                po_no=po_display,
+                invoice_no=invoice_no,
+                doc_type=cast(DocumentType, document),
+                variant=variant,
             )
-        builds.append(build)
+            blocking = tuple(
+                message for message in build.messages if message.kind == "blocking_error"
+            )
+            warnings.extend(message for message in build.messages if message.kind == "warning")
+            if build.model is None or build.mapping is None:
+                return GenerationResult(
+                    status="error",
+                    errors=blocking,
+                    warnings=tuple(warnings),
+                )
+            jobs.append((document, variant, build))
 
     # PDF 导出先渲染 xlsx 模板、再由 LibreOffice 无头转换，故渲染目标始终是 .xlsx。
     # 本入口不经过 generate() 的顶层异常兜底，需自行把转换异常转成阻断错误结果。
@@ -614,8 +628,11 @@ def _export_invoice_group_from_snapshot(
     filenames: list[str] = []
 
     try:
-        if set(normalized_documents) in ({"INVOICE", "PL"}, {"CI", "RO_PL"}) and (
-            _builds_share_template(builds)
+        has_variants = any(variant is not None for _, variant, _ in jobs)
+        if (
+            not has_variants
+            and set(normalized_documents) in ({"INVOICE", "PL"}, {"CI", "RO_PL"})
+            and _builds_share_template([build for _, _, build in jobs])
         ):
             combined_label: Literal["INVOICE_PL", "CI_PL"] = (
                 "CI_PL" if set(normalized_documents) == {"CI", "RO_PL"} else "INVOICE_PL"
@@ -629,7 +646,7 @@ def _export_invoice_group_from_snapshot(
             output_path = resolve_output_path(output_root, xlsx_name)
             bundle_items = tuple(
                 (build.model, build.mapping)
-                for build in builds
+                for _, _, build in jobs
                 if build.model is not None and build.mapping is not None
             )
             rendered_xlsx = render_document_bundle(bundle_items, output_path)
@@ -645,27 +662,76 @@ def _export_invoice_group_from_snapshot(
             rendered_paths.append(final_path)
             filenames.append(final_path.name)
         else:
-            for document, build in zip(normalized_documents, builds, strict=True):
-                xlsx_name = build_invoice_group_document_filename(
-                    seller=seller,
-                    document_type=cast(Literal["INVOICE", "PL", "CI", "RO_PL"], document),
-                    invoice_no=invoice_no,
-                    extension="xlsx",
-                )
-                output_path = resolve_output_path(output_root, xlsx_name)
-                assert build.model is not None and build.mapping is not None
-                rendered_xlsx = render_document(build.model, build.mapping, output_path)
-                final_path = (
-                    _finalize_as_pdf(
-                        Path(rendered_xlsx.output_path),
+            # 按 (variant_key, template_path) 分组，共享同一模板的 INVOICE+PL 合并为双 Sheet。
+            grouped_jobs: dict[
+                tuple[str | None, Path],
+                list[tuple[str, DocumentVariant | None, BuildDocumentResult]],
+            ] = {}
+            group_order: list[tuple[str | None, Path]] = []
+            for document, variant, build in jobs:
+                assert build.mapping is not None
+                key = (variant.key if variant is not None else None, build.mapping.template_path)
+                if key not in grouped_jobs:
+                    grouped_jobs[key] = []
+                    group_order.append(key)
+                grouped_jobs[key].append((document, variant, build))
+
+            for key in group_order:
+                group = grouped_jobs[key]
+                variant_key, _ = key
+                group_docs = tuple(doc for doc, _, _ in group)
+                if len(group) > 1 and set(group_docs) in ({"INVOICE", "PL"}, {"CI", "RO_PL"}):
+                    combined_label = "CI_PL" if set(group_docs) == {"CI", "RO_PL"} else "INVOICE_PL"
+                    xlsx_name = build_invoice_group_document_filename(
                         seller=seller,
-                        document_types=(document,),
+                        document_type=combined_label,
+                        invoice_no=invoice_no,
+                        extension="xlsx",
                     )
-                    if is_pdf
-                    else Path(rendered_xlsx.output_path)
-                )
-                rendered_paths.append(final_path)
-                filenames.append(final_path.name)
+                    if variant_key:
+                        xlsx_name = f"{Path(xlsx_name).stem}_{variant_key}.xlsx"
+                    output_path = resolve_output_path(output_root, xlsx_name)
+                    bundle_items = tuple(
+                        (build.model, build.mapping)
+                        for _, _, build in group
+                        if build.model is not None and build.mapping is not None
+                    )
+                    rendered_xlsx = render_document_bundle(bundle_items, output_path)
+                    final_path = (
+                        _finalize_as_pdf(
+                            Path(rendered_xlsx.output_path),
+                            seller=seller,
+                            document_types=group_docs,
+                        )
+                        if is_pdf
+                        else Path(rendered_xlsx.output_path)
+                    )
+                    rendered_paths.append(final_path)
+                    filenames.append(final_path.name)
+                else:
+                    for document, variant, build in group:
+                        xlsx_name = build_invoice_group_document_filename(
+                            seller=seller,
+                            document_type=cast(Literal["INVOICE", "PL", "CI", "RO_PL"], document),
+                            invoice_no=invoice_no,
+                            extension="xlsx",
+                        )
+                        if variant is not None:
+                            xlsx_name = f"{Path(xlsx_name).stem}_{variant.key}.xlsx"
+                        output_path = resolve_output_path(output_root, xlsx_name)
+                        assert build.model is not None and build.mapping is not None
+                        rendered_xlsx = render_document(build.model, build.mapping, output_path)
+                        final_path = (
+                            _finalize_as_pdf(
+                                Path(rendered_xlsx.output_path),
+                                seller=seller,
+                                document_types=(document,),
+                            )
+                            if is_pdf
+                            else Path(rendered_xlsx.output_path)
+                        )
+                        rendered_paths.append(final_path)
+                        filenames.append(final_path.name)
     except RoGeneratorError as exc:
         return _error_result(
             ValidationMessage(kind="blocking_error", code=exc.code, message=exc.message)
@@ -1002,7 +1068,14 @@ def build_document_model(
                 field=missing_pi_field or "PI NO.",
                 lines=lines,
             )
-        build_result = build_pi_model(lines, seller=seller, buyer=buyer, po_no=po_no, pi_no=pi_no)
+        build_result = build_pi_model(
+            lines,
+            seller=seller,
+            buyer=buyer,
+            po_no=po_no,
+            pi_no=pi_no,
+            price_seller=variant.price_seller if variant else None,
+        )
     elif doc_type == "PO":
         build_result = build_po_model(
             lines,
@@ -1026,6 +1099,7 @@ def build_document_model(
             buyer=buyer,
             po_no=po_no,
             invoice_no=invoice_no,
+            price_seller=variant.price_seller if variant else None,
         )
     elif doc_type == "RO_PL":
         build_result = build_pl_model(
@@ -1042,6 +1116,7 @@ def build_document_model(
             buyer=buyer,
             po_no=po_no,
             invoice_no=invoice_no,
+            price_seller=variant.price_seller if variant else None,
         )
 
     return BuildDocumentResult(

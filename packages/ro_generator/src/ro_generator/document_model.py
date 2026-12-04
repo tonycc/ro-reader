@@ -174,6 +174,7 @@ class DocumentModel:
     manufacturer_name: str | None = None  # Profile 计算出的制造商名称
     manufacturer_company_address: str | None = None  # Profile 计算出的制造商地址第 1 行
     manufacturer_company_address_2: str | None = None  # Profile 计算出的制造商地址第 2 行
+    header_overrides: tuple[tuple[str, str], ...] = ()  # 动态表头字段覆盖（如多仓库地址）
 
 
 @dataclass(frozen=True)
@@ -504,7 +505,17 @@ def _carton_span(carton_count: Decimal | None) -> int | None:
 
 
 def _assign_carton_ranges(doc_lines: list[DocumentLine]) -> list[DocumentLine]:
-    """按明细箱数累计 CTN# Fr/To，供装箱单首列使用。"""
+    """按明细箱数分配 CTN# Fr/To，供装箱单首列使用。"""
+
+    if current_rules().per_line_carton_numbering:
+        numbered_independent: list[DocumentLine] = []
+        for line in doc_lines:
+            span = _carton_span(line.carton_count)
+            if span is None:
+                numbered_independent.append(line)
+            else:
+                numbered_independent.append(replace(line, carton_from=1, carton_to=span))
+        return numbered_independent
 
     numbered: list[DocumentLine] = []
     next_number = 1
@@ -574,19 +585,18 @@ def _resolve_model_header_values(
     lines: tuple[OrderLine, ...],
     document_type: str,
     seller: str,
-) -> tuple[date | None, str | None, str | None, str | None]:
-    """解析可被 Profile 声明为表头来源的订单日期和制造商字段。"""
+) -> tuple[date | None, str | None, str | None, str | None, tuple[tuple[str, str], ...]]:
+    """解析可被 Profile 声明为表头来源的订单日期、制造商和动态地址字段。"""
 
-    document_date = next(
-        (line.customer_po_document_date for line in lines if line.customer_po_document_date),
-        None,
-    )
-    manufacturer_name, address_1, address_2 = current_rules().manufacturer_header_values(
+    rules = current_rules()
+    document_date = rules.document_date_for_lines(lines, document_type, seller)
+    manufacturer_name, address_1, address_2 = rules.manufacturer_header_values(
         lines,
         document_type,
         seller,
     )
-    return document_date, manufacturer_name, address_1, address_2
+    overrides = tuple(rules.party_address_overrides(lines, document_type, seller).items())
+    return document_date, manufacturer_name, address_1, address_2, overrides
 
 
 # —————————————————————————————————————
@@ -611,16 +621,20 @@ def build_pi_model(
     buyer: str,
     po_no: str,
     pi_no: str | None = None,
+    price_seller: str | None = None,
 ) -> BuildResult:
     """PI：使用完整 PO 数量。pi_no 由上游按 seller 规则解析后传入。"""
     lines = current_rules().pi_order_lines(lines)
     doc_lines, messages = _assemble_lines(
         lines,
-        _price_segment("PI", seller, buyer),
+        (price_seller, current_rules().buyer_for(price_seller) or "")
+        if price_seller is not None
+        else _price_segment("PI", seller, buyer),
         invoice_no=None,
         po_no=po_no,
         document_type="PI",
         seller=seller,
+        price_seller=price_seller,
     )
     if doc_lines is None:
         return BuildResult(model=None, messages=tuple(messages))
@@ -631,9 +645,13 @@ def build_pi_model(
     manufacturer_address = _first_non_empty(line.manufacturer_address for line in lines)
     final_destination = _first_non_empty(line.final_destination for line in lines)
     ex_factory_date = _resolve_model_ex_factory_date(lines, "PI", seller)
-    document_date, manufacturer_name, manufacturer_address_1, manufacturer_address_2 = (
-        _resolve_model_header_values(lines, "PI", seller)
-    )
+    (
+        document_date,
+        manufacturer_name,
+        manufacturer_address_1,
+        manufacturer_address_2,
+        header_overrides,
+    ) = _resolve_model_header_values(lines, "PI", seller)
 
     return BuildResult(
         model=DocumentModel(
@@ -653,6 +671,7 @@ def build_pi_model(
             manufacturer_name=manufacturer_name,
             manufacturer_company_address=manufacturer_address_1,
             manufacturer_company_address_2=manufacturer_address_2,
+            header_overrides=header_overrides,
         ),
         messages=tuple(messages),
     )
@@ -692,9 +711,13 @@ def build_po_model(
     manufacturer_address = _first_non_empty(line.manufacturer_address for line in lines)
     final_destination = _first_non_empty(line.final_destination for line in lines)
     ex_factory_date = _resolve_model_ex_factory_date(lines, "PO", seller)
-    document_date, manufacturer_name, manufacturer_address_1, manufacturer_address_2 = (
-        _resolve_model_header_values(lines, "PO", seller)
-    )
+    (
+        document_date,
+        manufacturer_name,
+        manufacturer_address_1,
+        manufacturer_address_2,
+        header_overrides,
+    ) = _resolve_model_header_values(lines, "PO", seller)
     display_po_no = _first_non_empty(line.customer_po_no for line in lines) or po_no
 
     return BuildResult(
@@ -714,6 +737,7 @@ def build_po_model(
             manufacturer_name=manufacturer_name,
             manufacturer_company_address=manufacturer_address_1,
             manufacturer_company_address_2=manufacturer_address_2,
+            header_overrides=header_overrides,
         ),
         messages=tuple(messages),
     )
@@ -731,9 +755,14 @@ def build_invoice_model(
     buyer: str,
     po_no: str,
     invoice_no: str | None = None,
+    price_seller: str | None = None,
 ) -> BuildResult:
     """Invoice：按 INV# 过滤行，使用 SHIP QTY。"""
-    segment = _price_segment("INVOICE", seller, buyer)
+    segment = (
+        (price_seller, current_rules().buyer_for(price_seller) or "")
+        if price_seller is not None
+        else _price_segment("INVOICE", seller, buyer)
+    )
     messages: list[ValidationMessage] = []
 
     doc_lines, assemble_msgs = _assemble_lines(
@@ -744,6 +773,7 @@ def build_invoice_model(
         document_type="INVOICE",
         use_po_record_description=True,
         seller=seller,
+        price_seller=price_seller,
     )
     if assemble_msgs:
         messages.extend(assemble_msgs)
@@ -788,9 +818,13 @@ def build_invoice_model(
     )
     final_destination = _first_non_empty(line.final_destination for line in header_source_lines)
     ex_factory_date = _resolve_model_ex_factory_date(header_source_lines, "INVOICE", seller)
-    document_date, manufacturer_name, manufacturer_address_1, manufacturer_address_2 = (
-        _resolve_model_header_values(header_source_lines, "INVOICE", seller)
-    )
+    (
+        document_date,
+        manufacturer_name,
+        manufacturer_address_1,
+        manufacturer_address_2,
+        header_overrides,
+    ) = _resolve_model_header_values(header_source_lines, "INVOICE", seller)
 
     return BuildResult(
         model=DocumentModel(
@@ -813,6 +847,7 @@ def build_invoice_model(
             manufacturer_name=manufacturer_name,
             manufacturer_company_address=manufacturer_address_1,
             manufacturer_company_address_2=manufacturer_address_2,
+            header_overrides=header_overrides,
         ),
         messages=tuple(messages),
     )
@@ -877,13 +912,27 @@ def build_pl_model(
     total_nw = sum((dl.net_weight for dl in doc_lines if dl.net_weight is not None), Decimal(0))
     total_gw = sum((dl.gross_weight for dl in doc_lines if dl.gross_weight is not None), Decimal(0))
     total_cbm = sum((dl.cbm for dl in doc_lines if dl.cbm is not None), Decimal(0))
-    ship_to = _first_non_empty(line.ship_to for line in lines)
-    manufacturer_address = _first_non_empty(line.manufacturer_address for line in lines)
-    final_destination = _first_non_empty(line.final_destination for line in lines)
-    ex_factory_date = _resolve_model_ex_factory_date(lines, "PL", seller)
-    document_date, manufacturer_name, manufacturer_address_1, manufacturer_address_2 = (
-        _resolve_model_header_values(lines, "PL", seller)
+    pl_source_lines = tuple(
+        original_line
+        for original_line, _ in _slice_by_invoice(
+            lines,
+            invoice_no,
+            document_type="PL",
+            seller=seller,
+        )
     )
+    pl_header_lines = pl_source_lines or lines
+    ship_to = _first_non_empty(line.ship_to for line in pl_header_lines)
+    manufacturer_address = _first_non_empty(line.manufacturer_address for line in pl_header_lines)
+    final_destination = _first_non_empty(line.final_destination for line in pl_header_lines)
+    ex_factory_date = _resolve_model_ex_factory_date(pl_header_lines, "PL", seller)
+    (
+        document_date,
+        manufacturer_name,
+        manufacturer_address_1,
+        manufacturer_address_2,
+        header_overrides,
+    ) = _resolve_model_header_values(pl_header_lines, "PL", seller)
 
     return BuildResult(
         model=DocumentModel(
@@ -895,6 +944,8 @@ def build_pl_model(
             total_quantity=total_qty,
             total_amount=total_amt,
             invoice_no=inv_no,
+            etd_on_board=_resolve_model_etd_on_board(pl_source_lines),
+            eta=next((line.eta for line in pl_source_lines if line.eta), None),
             ship_to=ship_to,
             manufacturer_address=manufacturer_address,
             final_destination=final_destination,
@@ -903,6 +954,7 @@ def build_pl_model(
             manufacturer_name=manufacturer_name,
             manufacturer_company_address=manufacturer_address_1,
             manufacturer_company_address_2=manufacturer_address_2,
+            header_overrides=header_overrides,
             total_carton_count=total_carton,
             total_net_weight=total_nw,
             total_gross_weight=total_gw,

@@ -102,6 +102,28 @@ class PfRules:
     invoice_grouping_strategy: str = "ro_invoice_groups_v1"
     order_constraint_checks: tuple[str, ...] = ("moq", "full_carton")
     include_customer_po_only_orders: bool = True
+    per_line_carton_numbering: bool = False
+
+    def document_date_for_lines(
+        self,
+        lines: tuple[OrderLine, ...],
+        document_type: str,
+        seller: str,
+    ) -> date | None:
+        _ = (document_type, seller)
+        return next(
+            (line.customer_po_document_date for line in lines if line.customer_po_document_date),
+            None,
+        )
+
+    def party_address_overrides(
+        self,
+        lines: tuple[OrderLine, ...],
+        document_type: str,
+        seller: str,
+    ) -> Mapping[str, str]:
+        _ = (lines, document_type, seller)
+        return MappingProxyType({})
 
     def buyer_for(self, seller: str) -> str | None:
         return self.seller_to_buyer.get(seller)

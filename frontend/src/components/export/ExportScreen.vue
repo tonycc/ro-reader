@@ -58,7 +58,7 @@ const exportGroups = computed(() => (
   (wb.poEntry?.sellers ?? []).map((seller) => ({
     seller,
     entries: docOrder
-      .filter((document) => document !== "PO" || (seller !== "SK" && seller !== "YM"))
+      .filter((document) => document !== "PO" || (seller !== "SK" && seller !== "YM" && seller !== "GS OD"))
       .map((document) => buildExportEntry(seller, document)),
   }))
 ));

@@ -396,6 +396,48 @@ for _seller in ("GS PTE", "EMAX PTE", "SK"):
     }
 
 
+for _seller in ("ALL LINK", "EMAX PTE", "STAR EVERLAST", "GS OD"):
+    for _document in ("PI", "PO"):
+        _PROFILE_LINE_OVERRIDES[("folsom", _document, _seller, "description")] = {
+            "rule": "NEW PO E列 Description",
+            "source_sheet": SHEET_CUSTOMER_PO,
+            "source_field": "description",
+        }
+    _PROFILE_LINE_OVERRIDES[("folsom", "PL", _seller, "po_no")] = {
+        "rule": 'PO RECORD D列 "PO#"，靠发票号筛选',
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "po_no",
+    }
+    _PROFILE_LINE_OVERRIDES[("folsom", "PL", _seller, "carton_count")] = {
+        "rule": "ceil(QUANTITY ÷ DATA BASE Master carton)",
+        "source_sheet": SHEET_DATA_BASE,
+        "source_field": "carton_qty",
+        "source_type": "computed",
+        "computed": True,
+    }
+    _PROFILE_LINE_OVERRIDES[("folsom", "PL", _seller, "carton_from")] = {
+        "rule": "固定值 1（每行独立编号）",
+        "source_sheet": None,
+        "source_field": None,
+        "source_type": "computed",
+        "computed": True,
+    }
+    _PROFILE_LINE_OVERRIDES[("folsom", "PL", _seller, "carton_to")] = {
+        "rule": "同本行 CTNS（每行独立编号）",
+        "source_sheet": None,
+        "source_field": None,
+        "source_type": "computed",
+        "computed": True,
+    }
+    _PROFILE_LINE_OVERRIDES[("folsom", "PL", _seller, "cbm")] = {
+        "rule": "CTNS × DATA BASE CBM",
+        "source_sheet": SHEET_DATA_BASE,
+        "source_field": "cbm",
+        "source_type": "computed",
+        "computed": True,
+    }
+
+
 def get_line_field_spec(field_name: str) -> LineFieldSpec:
     return LINE_FIELD_SPECS.get(
         field_name,

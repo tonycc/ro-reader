@@ -1,0 +1,78 @@
+document: PL
+header:
+  invoice_no: H4
+  document_date: H5
+  ship_to: B8
+  packing_list_of: C11
+  shipped_by: C12
+  destination: C14
+  etd: C15
+  eta: C16
+header_fixed:
+  ship_to: All-Link Household Inc.
+  packing_list_of: Fishing Reels
+  shipped_by: Air
+  destination: USA
+table_header_row:
+- 19
+- 20
+- 21
+lines:
+  start_row: 22
+  style_source_row: 22
+  columns:
+    carton_from: A
+    carton_to: B
+    po_no: C
+    sap: D
+    description: E
+    quantity: F
+    carton_count: G
+    net_weight: H
+    gross_weight: I
+    cbm: J
+totals:
+  quantity: F30
+  carton_count: G30
+  net_weight: H30
+  gross_weight: I30
+  cbm: J30
+preview_content:
+  title: PACKING LIST
+  template_fields:
+    title: B2
+    seller_info:
+    - B5
+  column_labels:
+    carton_from: Fr
+    carton_to: To
+    po_no: PO#
+    sap: ITEM#
+    description: DESCRIPTION
+    quantity: QUANTITY (PCS)
+    carton_count: CTNS
+    net_weight: N/W (KGS)
+    gross_weight: G/W (KGS)
+    cbm: CBM (M3)
+  merged_headers: true
+  layout:
+    top:
+      left:
+      - seller_info
+      center:
+      - title
+      right: []
+    info:
+      left:
+      - ship_to
+      - packing_list_of
+      - shipped_by
+      - destination
+      - etd
+      - eta
+      right:
+      - invoice_no
+      - document_date
+template_version: folsom_2026.1
+template: templates/star_everlast/invoice_pl_all_link_b.xlsx
+sheet: Packing List

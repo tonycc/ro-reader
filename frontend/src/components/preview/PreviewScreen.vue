@@ -20,7 +20,13 @@ const issuePanelOpen = ref(false);
 
 const sellers = computed(() => {
   const available = workspace.profiles.find(profile => profile.id === wb.profileId)?.sellers;
-  return ["SK", "YM", "GS PTE", "EMAX PTE"].filter(seller => !available || available.includes(seller));
+  if (available && available.length) {
+    const preferredOrder = ["SK", "YM", "GS PTE", "EMAX PTE"];
+    const ordered = preferredOrder.filter(seller => available.includes(seller));
+    const extra = available.filter(seller => !preferredOrder.includes(seller));
+    return [...ordered, ...extra];
+  }
+  return ["SK", "YM", "GS PTE", "EMAX PTE"];
 });
 const docTypes = computed(() => {
   if (wb.previewScope !== "invoice") {
