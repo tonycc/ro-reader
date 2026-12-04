@@ -244,7 +244,10 @@ def export_document_groups(
     zip_path = package_zip(
         files=tuple(rendered_files),
         output_dir=output_root,
-        zip_name=build_zip_filename(po_no=po_no),
+        zip_name=build_zip_filename(
+            po_no=po_no,
+            customer=context.profile.profile_id if context is not None else None,
+        ),
     )
     return GenerationResult(
         status="success",
@@ -350,7 +353,10 @@ def export_invoice_document_groups(
     zip_path = package_zip(
         files=tuple(rendered_files),
         output_dir=output_root,
-        zip_name=build_invoice_group_zip_filename(invoice_no=invoice_no),
+        zip_name=build_invoice_group_zip_filename(
+            invoice_no=invoice_no,
+            customer=context.profile.profile_id if context is not None else None,
+        ),
     )
     return GenerationResult(
         status="success",
