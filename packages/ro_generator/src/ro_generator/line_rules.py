@@ -375,6 +375,11 @@ for _seller in ("GS PTE", "EMAX PTE", "SK"):
             "source_sheet": SHEET_CUSTOMER_PO,
             "source_field": "description",
         }
+    _PROFILE_LINE_OVERRIDES[("shefish", "PL", _seller, "po_no")] = {
+        "rule": 'PO RECORD 2026 C列 "PO#"，靠发票号识别',
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "po_no",
+    }
     _PROFILE_LINE_OVERRIDES[("shefish", "PL", _seller, "carton_count")] = {
         "rule": "本月出货数量 / DATA BASE round value",
         "source_sheet": SHEET_DATA_BASE,

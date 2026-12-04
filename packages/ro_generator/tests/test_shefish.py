@@ -387,3 +387,33 @@ def test_workbench_batch_exports_use_shefish_zip_prefix(
     assert inv_batch.status == "success", inv_batch.errors
     assert inv_batch.output_file is not None
     assert Path(inv_batch.output_file).name == f"SHEFISH-{summary.display_invoice_no}.zip"
+
+
+@pytest.mark.parametrize("seller", ["GS PTE", "EMAX PTE", "SK"])
+def test_pl_po_no_comes_from_po_record(context: GenerationContext, seller: str) -> None:
+    from ro_generator.generator import preview_invoice_group_from_snapshot
+
+    snapshot = build_workbook_snapshot(str(context.base_file), context=context)
+    summary = snapshot.invoice_summary[0]
+    result = preview_invoice_group_from_snapshot(
+        snapshot,
+        summary.invoice_group_key,
+        seller=seller,
+        document="PL",
+        context=context,
+    )
+    assert result.status == "success", result.errors
+    assert result.preview is not None
+    preview = result.preview
+    assert preview.lines
+    assert preview.lines[0]["po_no"] == "TEST-PO-01"
+    po_entries = [
+        entry
+        for entry in preview.source_entries
+        if str(entry.get("preview_field", "")).startswith("line[")
+        and str(entry.get("preview_field", "")).endswith(".po_no")
+    ]
+    assert po_entries
+    assert all(
+        entry["sheet"] == "PO RECORD 2026" and entry["field"] == "PO#" for entry in po_entries
+    )
