@@ -2,9 +2,11 @@ name: build-launcher
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main]
     paths:
+      - 'customer_profiles/**'
       - 'packages/ro_workbench_launcher/**'
       - 'packages/ro_workbench_api/**'
       - 'packages/ro_generator/**'
