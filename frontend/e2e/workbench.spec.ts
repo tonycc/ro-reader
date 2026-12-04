@@ -211,6 +211,14 @@ test.describe("RO Workbench E2E", () => {
     // Should have source entries
     const sourceRows = page.locator(".source-table tbody tr");
     await expect(sourceRows.first()).toBeVisible({ timeout: 3000 });
+
+    // Base field rows omit redundant rule text, while non-base rows keep rule explanation
+    const baseRow = page.locator(".source-table tbody tr").filter({ has: page.locator(".source-tag.base") }).first();
+    await expect(baseRow.locator("td.rule")).toHaveText("—");
+    const nonBaseRow = page
+      .locator(".source-table tbody tr.row-computed, .source-table tbody tr.row-generated, .source-table tbody tr.row-template")
+      .first();
+    await expect(nonBaseRow.locator("td.rule")).not.toHaveText("—");
   });
 
   test("inline edit persists to data view", async ({ page }) => {

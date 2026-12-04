@@ -65,6 +65,14 @@ function bannerWarnings(warnings: ValidationIssue[]): ValidationIssue[] {
   return warnings.filter((warning) => !LINE_QUANTITY_ALERT_CODES.has(warning.code));
 }
 
+function displayRule(entry: PreviewSourceEntry): string {
+  // 直取字段已在“来源”中明确标注表名、列名与行号，不再重复展示规则文案。
+  if (entry.source_type === "base_field" && entry.sheet) {
+    return "";
+  }
+  return entry.rule || "";
+}
+
 const pd = computed(() => wb.previewData);
 const previewDocs = computed(() => {
   if (wb.previewDocuments.length) return wb.previewDocuments;
@@ -427,7 +435,7 @@ onUnmounted(() => {
                     <span v-else class="source-tag template">模板固定文本</span>
                   </td>
                   <td class="mono">{{ entry.value }}</td>
-                  <td class="rule">{{ entry.rule }}</td>
+                  <td class="rule">{{ displayRule(entry) || "—" }}</td>
                 </tr>
               </tbody>
             </table>
@@ -464,9 +472,9 @@ onUnmounted(() => {
             <span class="popover-key">当前值</span>
             <span class="mono">{{ popoverEntry.value }}</span>
           </div>
-          <div class="popover-row">
+          <div v-if="displayRule(popoverEntry)" class="popover-row">
             <span class="popover-key">规则</span>
-            <span class="popover-rule">{{ popoverEntry.rule }}</span>
+            <span class="popover-rule">{{ displayRule(popoverEntry) }}</span>
           </div>
         </div>
       </div>
@@ -641,7 +649,8 @@ onUnmounted(() => {
 
 .source-tag {
   display: inline-block; font-family: var(--mono); font-size: 11px;
-  border-radius: 4px; padding: 2px 6px; white-space: nowrap;
+  border-radius: 4px; padding: 2px 6px; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45;
 }
 .source-tag.base { background: #eef3f9; color: #2b3a51; }
 .source-tag.computed { background: #f3e8ff; color: #6d28d9; }
@@ -690,6 +699,7 @@ onUnmounted(() => {
 
 .popover-body { padding: 10px 14px 12px; }
 .popover-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 12px; line-height: 1.5; }
+.popover-row > :not(.popover-key) { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .popover-row + .popover-row { border-top: 1px solid #f5f7fa; }
 .popover-key { flex-shrink: 0; width: 52px; color: var(--muted); font-weight: 700; font-size: 11px; }
 .popover-rule { color: var(--muted); font-size: 11px; line-height: 1.45; }
