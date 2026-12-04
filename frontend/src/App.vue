@@ -33,9 +33,9 @@ async function onPinConfirm(pin: string) {
       <section class="main">
         <nav class="mode-tabs">
           <div class="tabs">
-            <button class="tab" :class="{ active: activeTab === 'check' }" @click="selectWorkflowTab('check')">数据检查</button>
             <button class="tab" :class="{ active: activeTab === 'preview' }" @click="selectWorkflowTab('preview')">单据预览</button>
             <button class="tab" :class="{ active: activeTab === 'export' }" @click="selectWorkflowTab('export')">导出确认</button>
+            <button class="tab" :class="{ active: activeTab === 'check' }" @click="selectWorkflowTab('check')">数据检查</button>
           </div>
           <div class="tab-tools">
             <span v-if="activeTab === 'export'" style="color: var(--muted)">导出前请确认单据内容</span>
