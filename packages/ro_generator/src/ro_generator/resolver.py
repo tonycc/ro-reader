@@ -535,23 +535,30 @@ def _resolve_row(
     # 发票金额
     invoice_amounts = _collect_invoice_amounts(row)
 
-    # 装箱字段（公式列回退）
-    carton_count, ctns_msg = _read_with_fallback(
-        row,
-        _po("carton_count"),
-        lambda: _compute_ctns(quantity, product.carton_qty),
-        row_number,
-    )
-    if ctns_msg is not None:
-        messages.append(ctns_msg)
-    total_cbm, cbm_msg = _read_with_fallback(
-        row,
-        _po("total_cbm"),
-        lambda: _compute_total_cbm(product, carton_count),
-        row_number,
-    )
-    if cbm_msg is not None:
-        messages.append(cbm_msg)
+    # 装箱字段（仅当 PO record 声明了对应列时才读取/回退；未声明的客户不回退、不告警）
+    po_aliases = current_schema().po_record_fields
+    if po_aliases.headers("carton_count"):
+        carton_count, ctns_msg = _read_with_fallback(
+            row,
+            _po("carton_count"),
+            lambda: _compute_ctns(quantity, product.carton_qty),
+            row_number,
+        )
+        if ctns_msg is not None:
+            messages.append(ctns_msg)
+    else:
+        carton_count = None
+    if po_aliases.headers("total_cbm"):
+        total_cbm, cbm_msg = _read_with_fallback(
+            row,
+            _po("total_cbm"),
+            lambda: _compute_total_cbm(product, carton_count),
+            row_number,
+        )
+        if cbm_msg is not None:
+            messages.append(cbm_msg)
+    else:
+        total_cbm = None
 
     po_net_weight = _decimal_from_row(row, _po("net_weight"))
     po_gross_weight = _decimal_from_row(row, _po("gross_weight"))
