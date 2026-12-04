@@ -154,7 +154,8 @@ class ShefishRules(RoRules):
         label = "N/W" if field == "net_weight" else "G/W"
         value = line.po_net_weight if field == "net_weight" else line.po_gross_weight
         sheet = "PO record" if value is not None else "DATA BASE"
-        return sheet, field, f"{label} 单箱重量 × 本月出货箱数（出货数量 / round value）"
+        sheet_label = "PO RECORD 2026" if value is not None else "DATA BASE"
+        return sheet, field, f"{sheet_label} {label} × CTNS"
 
 
 def create_shefish_profile() -> CustomerProfile:
