@@ -460,11 +460,18 @@ export const useWorkbench = defineStore("workbench", () => {
     a.click();
   }
 
+  const SELLERS_WITHOUT_PO = new Set(["SK", "YM", "GS OD"]);
+
   function selectSeller(seller: string) {
     selectedSeller.value = seller;
     if (previewScope.value === "invoice") selectedInvoiceSeller.value = seller;
-    else selectedPoSeller.value = seller;
-    if (previewScope.value === "po") syncSelectedInvoiceForSeller();
+    else {
+      selectedPoSeller.value = seller;
+      if (previewDocType.value === "PO" && SELLERS_WITHOUT_PO.has(seller)) {
+        previewDocType.value = "PI";
+      }
+      syncSelectedInvoiceForSeller();
+    }
     return refreshPreview();
   }
   function selectInvoice(inv: string | null) { selectedInvoiceNo.value = inv; return refreshPreview(); }
@@ -487,7 +494,8 @@ export const useWorkbench = defineStore("workbench", () => {
         : hasSeparateInvoices ? "INVOICE" : "INVOICE_PL";
     } else {
       selectedSeller.value = selectedPoSeller.value || poEntry.value?.sellers[0] || "";
-      previewDocType.value = ["PI", "PO"].includes(previewDocType.value) ? previewDocType.value : "PI";
+      const nextDoc = ["PI", "PO"].includes(previewDocType.value) ? previewDocType.value : "PI";
+      previewDocType.value = nextDoc === "PO" && SELLERS_WITHOUT_PO.has(selectedSeller.value) ? "PI" : nextDoc;
       syncSelectedInvoiceForSeller();
     }
     await refreshPreview();

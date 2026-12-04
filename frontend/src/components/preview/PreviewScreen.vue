@@ -280,7 +280,7 @@ onUnmounted(() => {
               v-for="d in docTypes" :key="d.key"
               class="filter-pill"
               :class="{ active: wb.previewDocType === d.key }"
-              :disabled="(wb.selectedSeller === 'SK' || wb.selectedSeller === 'YM') && d.key === 'PO'"
+              :disabled="(wb.selectedSeller === 'SK' || wb.selectedSeller === 'YM' || wb.selectedSeller === 'GS OD') && d.key === 'PO'"
               :data-testid="wb.previewScope === 'invoice' ? `invoice-document-${d.key}` : undefined"
               @click="wb.refreshPreview(d.key)"
             >
