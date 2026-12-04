@@ -1,0 +1,34 @@
+profile_id: folsom
+display_name: FOLSOM
+version: folsom_v1
+
+assets:
+  schema: base_schema.yaml
+  template_root: templates
+  mapping_root: templates
+  seller_directories:
+    ALL LINK: all_link
+    EMAX PTE: emax
+    STAR EVERLAST: star_everlast
+    GS OD: gs_od
+  mapping_filenames:
+    PI: pi.yaml
+    PI_ALL_LINK: pi_all_link.yaml
+    PI_EMAX: pi_emax.yaml
+    PO: po.yaml
+    PO_EMAX_INTERNAL: po_emax_internal.yaml
+    PO_STAR_EVERLAST: po_star_everlast.yaml
+    INVOICE: invoice.yaml
+    INVOICE_TOOLING: invoice_tooling.yaml
+    INVOICE_INTERNAL: invoice_internal.yaml
+    INVOICE_TOOLING_INTERNAL: invoice_tooling_internal.yaml
+    INVOICE_STAR_EVERLAST: invoice_star_everlast.yaml
+    INVOICE_ALL_LINK_A: invoice_all_link_a.yaml
+    INVOICE_ALL_LINK_B: invoice_all_link_b.yaml
+    INVOICE_EMAX: invoice_emax.yaml
+    PL: pl.yaml
+    PL_INTERNAL: pl_internal.yaml
+    PL_STAR_EVERLAST: pl_star_everlast.yaml
+    PL_ALL_LINK_A: pl_all_link_a.yaml
+    PL_ALL_LINK_B: pl_all_link_b.yaml
+    PL_EMAX: pl_emax.yaml

@@ -62,7 +62,7 @@ def test_profiles_and_first_bootstrap() -> None:
     profiles = _json(client.get("/api/profiles"))
     assert profiles["profiles"][0]["id"] == "ro"
     assert profiles["profiles"][0]["available"] is True
-    assert [profile["id"] for profile in profiles["profiles"]] == ["ro", "pf", "shefish"]
+    assert [profile["id"] for profile in profiles["profiles"]] == ["ro", "pf", "shefish", "folsom"]
     assert profiles["profiles"][1]["description"] == "PF 单据流程（含 MOQ 与整箱提醒）"
 
     bootstrap = _json(client.get("/api/bootstrap"))

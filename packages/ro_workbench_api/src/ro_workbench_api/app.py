@@ -528,6 +528,7 @@ def _profile_summary(profile: CustomerProfile) -> dict[str, object]:
         "ro": "Rather Outdoors 单据流程",
         "pf": "PF 单据流程（含 MOQ 与整箱提醒）",
         "shefish": "SHEFISH 单据流程（GS 采购单分别出具给 SK、YM）",
+        "folsom": "FOLSOM LDP 多主体单据流程",
     }
     return {
         "id": profile_id,

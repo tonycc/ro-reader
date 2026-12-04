@@ -63,7 +63,7 @@ def _font_is_red(font: Font) -> bool:
 
 def test_header_fonts_are_limited_to_affected_gs_templates():
     paths = list((REPO_ROOT / "customer_profiles").glob("*/templates/*/mappings/*.yaml"))
-    assert len(paths) == 40
+    assert len(paths) == 65
     for path in paths:
         mapping = load_template_mapping(path)
         affected = path.parent.parent.name == "gs" and path.parts[-5] in {"pf", "shefish"}

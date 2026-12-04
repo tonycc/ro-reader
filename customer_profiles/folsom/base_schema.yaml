@@ -1,0 +1,84 @@
+# FOLSOM 用 Model # 关联三张表，支持 LDP 多主体 9 段价格与 6 位年月出货列。
+sheets:
+  DATA BASE:
+    name: DATA BASE
+    header_row: 3
+    first_data_row: 4
+  PO record:
+    name: PO RECORD
+    header_row: 3
+    first_data_row: 4
+    required_fields: [po_no, sap]
+  客户PO:
+    name: NEW PO
+    header_row: 1
+    first_data_row: 2
+
+field_aliases:
+  DATA BASE:
+    sap: "Model #"
+    description: REEL DESCRIPTION
+    gs_model: GS MODEL
+    category: Category
+    moq: MOQ
+    fob_lt: FOB LT
+    inner_case_value: inner case value
+    carton_qty: Master carton
+    net_weight: N/W
+    gross_weight: G/W
+    length: L
+    width: W
+    height: H
+    cbm: CBM
+    packing_type: 包装
+    rfid: RFID
+    brand: BRAND
+    main_part_no: 主件编号
+  PO record:
+    po_no: "PO#"
+    pi_no: "PI#"
+    sap: "Model #"
+    description: REEL DESCRIPTION
+    quantity: QTY
+    order_date: ORDER DATE
+    final_ex_factory_date: PI DATE
+    inv_no: "INVOICE#"
+    etd_on_board: ETD
+    eta: ETA
+    balance_qty: BALANCE
+    total_cbm: 体积
+  客户PO:
+    purchasing_document: "PO#"
+    order_quantity: QTY
+    material: "Model #"
+    upc: UPC
+    description: Description
+    net_price: LDP
+    carton_qty: MASTER PACK
+    document_date: PO Issue date
+
+# PI / PO 单价取自 DATA BASE 对应列（随调价切换列）。
+data_base_price_columns:
+  GS OD/reel: 户外报关价格
+  STAR EVERLAST/reel: 星耀恒开给ALL LINK价格（A套收款用）
+  STAR EVERLAST_B/reel: 星耀恒开给ALL LINK佣金价格（B套做账用）
+  STAR EVERLAST_EMAX/reel: 星耀恒开给EP价格
+  EMAX PTE_TOOLING/reel: Emax PTE开给ALL LINK 模具费用
+  EMAX PTE/reel: Emax PTE开给ALL LINK 货物流发票-内部使用
+  EMAX PTE_TOOLING_INTERNAL/reel: Emax PTE开给ALL LINK 模具费用-内部使用
+  EMAX PTE_STAR_EVERLAST/reel: Emax PTE开给星耀恒价格
+  ALL LINK/reel: ALL LINK开给FOLSOM LDP
+
+# Invoice 单价取自 PO RECORD 对应价格列。
+price_columns:
+  GS OD: 户外报关价格/向星耀恒请款价格
+  STAR EVERLAST: 星耀恒开给ALL LINK价格（A套收款用）
+  STAR EVERLAST_B: 星耀恒开给ALL LINK佣金价格（B套做账用）
+  STAR EVERLAST_EMAX: 星耀恒开给EP价格
+  EMAX PTE_TOOLING: Emax PTE开给ALL LINK 模具费用
+  EMAX PTE: Emax PTE开给ALL LINK 货物流发票-内部使用
+  EMAX PTE_TOOLING_INTERNAL: Emax PTE开给ALL LINK 模具费用-内部使用
+  EMAX PTE_STAR_EVERLAST: Emax PTE开给星耀恒价格
+  ALL LINK: ALL LINK开给FOLSOM LDP
+
+invoice_amount_columns: {}

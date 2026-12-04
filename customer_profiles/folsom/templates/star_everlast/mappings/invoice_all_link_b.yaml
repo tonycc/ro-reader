@@ -1,0 +1,74 @@
+document: INVOICE
+header:
+  invoice_no: H4
+  document_date: H5
+  bill_to: B8
+  incoterm: G8
+  payment_terms: G9
+  port_of_loading: C13
+  final_destination: C14
+  etd: C15
+  eta: C16
+header_fixed:
+  bill_to: All-Link Household Inc.
+  incoterm: LDP USA
+  payment_terms: 90 DAYS EX-FACTORY
+  port_of_loading: SHENZHEN
+  final_destination: USA
+table_header_row: 19
+lines:
+  start_row: 20
+  style_source_row: 20
+  row_fixed:
+    B: CHINA
+  columns:
+    po_no: C
+    sap: D
+    description: E
+    unit_price: F
+    quantity: G
+    amount: H
+totals:
+  quantity: G28
+  amount: H28
+preview_content:
+  title: INVOICE
+  template_fields:
+    title: B2
+    seller_info:
+    - B5
+  terms_fields:
+  - incoterm
+  - payment_terms
+  - port_of_loading
+  - final_destination
+  column_labels:
+    B: Country of The Origin
+    po_no: PO Number
+    sap: Item Number
+    description: Description
+    unit_price: USD Unit Price
+    quantity: Quantity
+    amount: USD Amount
+  layout:
+    top:
+      left:
+      - seller_info
+      center:
+      - title
+      right: []
+    info:
+      left:
+      - bill_to
+      - port_of_loading
+      - final_destination
+      - etd
+      - eta
+      right:
+      - invoice_no
+      - document_date
+      - incoterm
+      - payment_terms
+template_version: folsom_2026.1
+template: templates/star_everlast/invoice_pl_all_link_b.xlsx
+sheet: Invoice
