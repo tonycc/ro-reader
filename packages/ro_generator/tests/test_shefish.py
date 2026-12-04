@@ -164,7 +164,8 @@ def test_gs_po_previews_and_exports_both_component_factories(
     assert any(entry["field"] == "YM ROD FOB 2026" for entry in ym.source_entries)
     exported = generate(request, context=context)
     assert exported.status == "success", exported.errors
-    assert exported.output_file is not None and exported.output_file.endswith(".zip")
+    assert exported.output_file is not None
+    assert Path(exported.output_file).name == "SHEFISH-TEST-PO-01.zip"
     with ZipFile(exported.output_file) as archive:
         assert len(archive.namelist()) == 2
         for filename in archive.namelist():
@@ -331,6 +332,7 @@ def test_invoice_and_pl_are_separate_templates(
     assert len(result.files) == 2
     assert {message.code for message in result.warnings} <= {"FORMULA_FALLBACK"}
     assert result.output_file is not None
+    assert Path(result.output_file).name.startswith("SHEFISH-TEST-PO-01-")
     with ZipFile(result.output_file) as archive:
         pl_name = next(name for name in archive.namelist() if "-PL-" in name)
         with archive.open(pl_name) as stream:
@@ -345,3 +347,43 @@ def test_invoice_and_pl_are_separate_templates(
             assert sheet[f"A{row}"].value == 1
             assert sheet[f"B{row}"].value == 10
             wb.close()
+
+
+def test_workbench_batch_exports_use_shefish_zip_prefix(
+    context: GenerationContext, tmp_path: Path
+) -> None:
+    from ro_generator.workbench_service import (
+        ExportDocumentGroup,
+        export_document_groups,
+        export_invoice_document_groups,
+    )
+
+    po_batch = export_document_groups(
+        base_file=str(context.base_file),
+        po_no="TEST-PO-01",
+        output_dir=str(tmp_path / "po-batch"),
+        groups=(
+            ExportDocumentGroup(seller="GS PTE", documents=("PI",)),
+            ExportDocumentGroup(seller="EMAX PTE", documents=("PI",)),
+        ),
+        context=context,
+    )
+    assert po_batch.status == "success", po_batch.errors
+    assert po_batch.output_file is not None
+    assert Path(po_batch.output_file).name == "SHEFISH-TEST-PO-01.zip"
+
+    snapshot = build_workbook_snapshot(str(context.base_file), context=context)
+    summary = snapshot.invoice_summary[0]
+    inv_batch = export_invoice_document_groups(
+        snapshot=snapshot,
+        invoice_group_key=summary.invoice_group_key,
+        groups=(
+            ExportDocumentGroup(seller="GS PTE", documents=("INVOICE", "PL")),
+            ExportDocumentGroup(seller="EMAX PTE", documents=("INVOICE",)),
+        ),
+        output_dir=str(tmp_path / "inv-batch"),
+        context=context,
+    )
+    assert inv_batch.status == "success", inv_batch.errors
+    assert inv_batch.output_file is not None
+    assert Path(inv_batch.output_file).name == f"SHEFISH-{summary.display_invoice_no}.zip"

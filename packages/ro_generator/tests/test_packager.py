@@ -15,6 +15,7 @@ from ro_generator.packager import (
     package_zip,
     resolve_output_path,
 )
+from ro_generator.profiles import create_pf_profile, create_shefish_profile, profile_scope
 
 # ————————————————————————————————————————
 # 文件名规则（产品方案 §12.1）
@@ -112,6 +113,29 @@ class TestZipFilename:
         # zip 名只含 PO + 月份，不含 seller（产品方案 §12.1）
         name = build_zip_filename(po_no="4500030844", invoice_no="2602")
         assert "GS" not in name and "EMAX" not in name
+
+    def test_zip_uses_explicit_customer_prefix(self) -> None:
+        assert build_zip_filename(po_no="4500030844", customer="pf") == "PF-4500030844.zip"
+        assert (
+            build_zip_filename(po_no="TEST-PO-01", invoice_no="2601", customer="shefish")
+            == "SHEFISH-TEST-PO-01-2601.zip"
+        )
+        assert (
+            build_invoice_group_zip_filename(invoice_no="G26010101", customer="pf")
+            == "PF-G26010101.zip"
+        )
+        assert (
+            build_invoice_group_zip_filename(invoice_no="INV/001", customer="shefish")
+            == "SHEFISH-INV_001.zip"
+        )
+
+    def test_zip_uses_active_profile_prefix_by_default(self) -> None:
+        with profile_scope(create_pf_profile()):
+            assert build_zip_filename(po_no="4500752093") == "PF-4500752093.zip"
+            assert build_invoice_group_zip_filename(invoice_no="G26010101") == "PF-G26010101.zip"
+        with profile_scope(create_shefish_profile()):
+            assert build_zip_filename(po_no="TEST-PO-01") == "SHEFISH-TEST-PO-01.zip"
+            assert build_invoice_group_zip_filename(invoice_no="S2601") == "SHEFISH-S2601.zip"
 
 
 # ————————————————————————————————————————

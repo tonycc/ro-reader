@@ -272,9 +272,11 @@ Invoice 票据组示例：
 GS_PTE-GS-INVOICE&PL-INV-001.xlsx
 YM-RO-CI&PL-YM-INV-001.xlsx
 RO-INV-001.zip
+PF-G26010101.zip
+SHEFISH-INV-001.zip
 ```
 
-不要在其他模块重复拼接文件名。
+多文件打包的 ZIP 文件名统一以当前 Customer Profile 名称（大写，如 `RO`、`PF`、`SHEFISH`）开头：PO 作用域为 `<CUSTOMER>-<PO>[-<INVOICE_NO>].zip`，Invoice 票据组为 `<CUSTOMER>-<INVOICE_NO>.zip`。不要在其他模块重复拼接文件名。
 
 ### 12.2 工作台交付
 

@@ -6,7 +6,7 @@
 - Invoice: <SELLER>-RO-INVOICE-<PO>-<INVOICE_NO>.xlsx
 - PL: <SELLER>-RO-PL-<PO>-<INVOICE_NO>.xlsx
 
-zip 命名: RO-<PO>-<INVOICE_NO>.zip（无发票号则省略 -<INVOICE_NO>）
+zip 命名: <CUSTOMER>-<PO>-<INVOICE_NO>.zip（无发票号则省略 -<INVOICE_NO>；发票组为 <CUSTOMER>-<INVOICE_NO>.zip）
 
 设计边界：
 - packager 只负责"装配后的文件如何落盘和打包"，不调用 renderer
@@ -24,6 +24,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from ro_generator.errors import InvalidRequestError
 from ro_generator.models import DocumentType
+from ro_generator.profiles.runtime import current_profile
 
 OnConflict = Literal["overwrite", "rename", "abort"]
 
@@ -82,12 +83,18 @@ def build_invoice_group_document_filename(
     return f"{_sanitize(seller)}-{version}-{document_token}-{_sanitize(invoice_no)}.{extension}"
 
 
-def build_invoice_group_zip_filename(*, invoice_no: str) -> str:
-    return f"RO-{_sanitize(invoice_no)}.zip"
+def build_invoice_group_zip_filename(*, invoice_no: str, customer: str | None = None) -> str:
+    prefix = _resolve_customer_prefix(customer)
+    return f"{prefix}-{_sanitize(invoice_no)}.zip"
 
 
-def build_zip_filename(*, po_no: str, invoice_no: str | None = None) -> str:
-    base = f"RO-{_sanitize(po_no)}"
+def build_zip_filename(
+    *,
+    po_no: str,
+    invoice_no: str | None = None,
+    customer: str | None = None,
+) -> str:
+    base = f"{_resolve_customer_prefix(customer)}-{_sanitize(po_no)}"
     if invoice_no:
         base = f"{base}-{_sanitize(invoice_no)}"
     return f"{base}.zip"
@@ -157,6 +164,16 @@ _UNSAFE_CHARS_RE = re.compile(r"[\\/:*?\"<>|\s]+")
 def _sanitize(token: str) -> str:
     """文件名安全化：替换 / \\ : 等不允许或不友好的字符。"""
     return _UNSAFE_CHARS_RE.sub("_", token.strip())
+
+
+def _resolve_customer_prefix(customer: str | None) -> str:
+    """解析 ZIP 文件名的客户前缀（大写）；未显式指定时读取当前 Profile。"""
+    raw = customer
+    if raw is None:
+        profile = current_profile()
+        raw = profile.profile_id if profile is not None else "RO"
+    token = _sanitize(raw).upper()
+    return token or "RO"
 
 
 __all__ = [

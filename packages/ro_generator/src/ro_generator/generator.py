@@ -887,7 +887,11 @@ def _generate(request: DocumentRequest, *, context: GenerationContext) -> Genera
         len(rendered_files) > 1
         and any(current_rules().document_variants(doc, seller, lines) for doc in documents)
     ):
-        zip_name = build_zip_filename(po_no=request.po_no, invoice_no=invoice_no)
+        zip_name = build_zip_filename(
+            po_no=request.po_no,
+            invoice_no=invoice_no,
+            customer=context.profile.profile_id,
+        )
         zip_path = package_zip(
             files=tuple(p for _, p in rendered_files),
             output_dir=request.output_dir,

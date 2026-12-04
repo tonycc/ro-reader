@@ -168,7 +168,7 @@ def test_pf_invoice_and_pl_from_separate_templates_export_as_zip(tmp_path: Path)
     assert result.status == "success", result.errors
     assert len(result.files) == 2
     assert result.output_file is not None
-    assert result.output_file.endswith(".zip")
+    assert Path(result.output_file).name == "PF-G26010101.zip"
     with ZipFile(result.output_file) as archive:
         assert sorted(archive.namelist()) == sorted(result.files)
 
