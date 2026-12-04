@@ -57,8 +57,8 @@ export const useWorkbench = defineStore("workbench", () => {
   const exporting = computed(() => exportingKind.value !== null);
   const lastExportFile = ref("");
   const reloading = ref(false);
-  // 主工作区当前激活的功能 tab，供激活失败等场景跨组件切换到数据检查。
-  const activeTab = ref<"check" | "preview" | "export">("check");
+  // 主工作区当前激活的功能 tab，默认进入单据预览；激活失败等场景跨组件切换到数据检查。
+  const activeTab = ref<"check" | "preview" | "export">("preview");
   function setActiveTab(tab: "check" | "preview" | "export") {
     activeTab.value = tab;
   }
