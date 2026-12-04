@@ -347,3 +347,41 @@ def test_current_workspace_cannot_be_deleted_and_unknown_workspace_has_stable_er
     unknown = client.post("/api/workspaces/unknown/activate")
     assert unknown.status_code == 404
     assert _json(unknown)["detail"]["code"] == "WORKSPACE_NOT_FOUND"
+
+
+def test_folsom_invoice_group_preview_returns_all_variants(tmp_path: Path) -> None:
+    folsom_file = tmp_path / "folsom.xlsx"
+    script = Path(__file__).resolve().parents[3] / "tests/fixtures/generate_folsom_base.py"
+    subprocess.run([sys.executable, str(script), str(folsom_file)], check=True)
+    workspace = _json(
+        client.post(
+            "/api/workspaces",
+            json={
+                "display_name": "FOLSOM 预览验证",
+                "profile_id": "folsom",
+                "base_file": str(folsom_file),
+            },
+        )
+    )
+    activated = _json(client.post(f"/api/workspaces/{workspace['id']}/activate"))
+    session_id = activated["session_id"]
+
+    invoices = _json(client.get("/api/invoices", headers={"X-Session-Id": session_id}))
+    group = next(
+        item for item in invoices["invoices"] if item["display_invoice_no"] == "2301-202607160001"
+    )
+    resp = _json(
+        client.post(
+            f"/api/invoice/{group['invoice_group_key']}/preview",
+            headers={"X-Session-Id": session_id},
+            json={"seller": "EMAX PTE", "document": "INVOICE"},
+        )
+    )
+    assert resp["status"] == "success"
+    assert len(resp["previews"]) == 4
+    assert [item["lines"][0]["unit_price"] for item in resp["previews"]] == [
+        "$62.50",
+        "$28.00",
+        "$34.50",
+        "$7.50",
+    ]
