@@ -44,6 +44,7 @@ test.describe("RO Workbench E2E", () => {
 
   test("invoice data check shows read-only shipment rows and issues", async ({ page }) => {
     await openBaseFile(page);
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
     await page.getByTestId("preview-scope-invoice").click();
     await expect(page.locator(".invoice-card")).toHaveCount(2);
     await page.locator(".invoice-card").filter({ hasText: "INV-2601-001" }).click();
@@ -79,6 +80,7 @@ test.describe("RO Workbench E2E", () => {
       await route.fulfill({ response, json: data });
     });
     await openBaseFile(page);
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
     await page.getByTestId("preview-scope-invoice").click();
 
     const blockedBadge = page.locator(".issue-badge.blocked");
@@ -104,6 +106,7 @@ test.describe("RO Workbench E2E", () => {
   test("select PO shows data view and preview", async ({ page }) => {
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500099999" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
     await page.waitForTimeout(2000);
 
     // Data view tab should show PO data table
@@ -224,6 +227,7 @@ test.describe("RO Workbench E2E", () => {
   test("inline edit persists to data view", async ({ page }) => {
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500099999" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
     await page.waitForTimeout(2000);
 
     // Double-click FINALQTY in the first data row.
@@ -402,6 +406,7 @@ test.describe("RO Workbench E2E", () => {
   test("blocked badge in data check opens issue panel", async ({ page }) => {
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500088888" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
 
     const issueBadge = page.locator(".issue-badge.blocked");
     await expect(issueBadge).toBeVisible({ timeout: 5000 });
@@ -424,6 +429,7 @@ test.describe("RO Workbench E2E", () => {
   test("warning badge in data check opens warning panel", async ({ page }) => {
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500099999" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
 
     const warningBadge = page.locator(".issue-badge.fix");
     await expect(warningBadge).toBeVisible({ timeout: 5000 });
@@ -473,6 +479,7 @@ test.describe("RO Workbench E2E", () => {
 
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500099999" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
     const warningBadge = page.locator(".issue-badge.fix");
     await expect(warningBadge).toContainText("2 项警告");
     await warningBadge.click();
@@ -498,6 +505,7 @@ test.describe("RO Workbench E2E", () => {
 
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500099999" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
 
     await expect(page.locator(".projection-note")).toContainText("客户订单只读投影");
     await expect(page.locator(".data-table tbody .row-num")).toHaveText("—");
@@ -521,6 +529,7 @@ test.describe("RO Workbench E2E", () => {
   test("data check ignores preview blocking issues for ready PO", async ({ page }) => {
     await openBaseFile(page);
     await page.locator(".po-card").filter({ hasText: "4500099999" }).click();
+    await page.locator(".tab").filter({ hasText: "数据检查" }).click();
 
     const issueBadge = page.locator(".issue-badge.blocked");
     await expect(issueBadge).toHaveCount(0);
