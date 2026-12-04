@@ -1074,6 +1074,7 @@ def preview_invoice_group(
         "seller_invoice_no": (summary.seller_invoice_numbers.get(req.seller) if summary else None),
         "po_nos": list(summary.po_nos) if summary else [],
         "preview": _document_preview_to_dict(result.preview),
+        "previews": [_document_preview_to_dict(item) for item in result.previews],
         "errors": [_msg_to_dict(message) for message in result.errors],
         "warnings": [_msg_to_dict(message) for message in result.warnings],
         "missing_inputs": list(result.missing_inputs),
