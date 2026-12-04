@@ -247,7 +247,14 @@ pnpm run test:e2e
 pnpm run test:e2e:http
 ```
 
-Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.5.2`。
+Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.0`。
+
+## 1.6.0 更新
+
+- 新增 **FOLSOM** Customer Profile（`folsom`）：支持 `ALL LINK`、`EMAX PTE`、`STAR EVERLAST`、`GS OD` 4 个主体、9 段 LDP 价格体系、18 份清理后的运行时模板与 25 份 YAML mapping。
+- 扩展核心包与 API 支持 Invoice / PL 多变体预览与组合导出（共享模板自动合并双 Sheet、多文件自动打包 ZIP）、FOLSOM 独立每行 `1~CTNS` 装箱箱号、6 位年月 `YYYYMM` 出货列解析及 `ALL LINK` 按 PO# 前缀（`M` / `F` / `TF`）动态切换 NJ / FL 仓库地址。
+- 移除未声明装箱列的公式回退误报与 Invoice 视角缺失客户 PO 的噪音告警；在预览页禁用 `GS OD` 的 PO 按钮并在切换主体时自动回切 `PI`。
+- 调整工作台内容区页签顺序为 **单据预览 | 导出确认 | 数据检查**，默认选中「单据预览」。
 
 ## 1.5.2 更新
 
