@@ -65,6 +65,14 @@ function bannerWarnings(warnings: ValidationIssue[]): ValidationIssue[] {
   return warnings.filter((warning) => !LINE_QUANTITY_ALERT_CODES.has(warning.code));
 }
 
+function displayRule(entry: PreviewSourceEntry): string {
+  // 直取字段已在“来源”中明确标注表名、列名与行号，不再重复展示规则文案。
+  if (entry.source_type === "base_field" && entry.sheet) {
+    return "";
+  }
+  return entry.rule || "";
+}
+
 const pd = computed(() => wb.previewData);
 const previewDocs = computed(() => {
   if (wb.previewDocuments.length) return wb.previewDocuments;
@@ -427,7 +435,7 @@ onUnmounted(() => {
                     <span v-else class="source-tag template">模板固定文本</span>
                   </td>
                   <td class="mono">{{ entry.value }}</td>
-                  <td class="rule">{{ entry.rule }}</td>
+                  <td class="rule">{{ displayRule(entry) || "—" }}</td>
                 </tr>
               </tbody>
             </table>
@@ -464,9 +472,9 @@ onUnmounted(() => {
             <span class="popover-key">当前值</span>
             <span class="mono">{{ popoverEntry.value }}</span>
           </div>
-          <div class="popover-row">
+          <div v-if="displayRule(popoverEntry)" class="popover-row">
             <span class="popover-key">规则</span>
-            <span class="popover-rule">{{ popoverEntry.rule }}</span>
+            <span class="popover-rule">{{ displayRule(popoverEntry) }}</span>
           </div>
         </div>
       </div>
