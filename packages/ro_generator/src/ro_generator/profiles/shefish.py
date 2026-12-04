@@ -125,21 +125,30 @@ class ShefishRules(RoRules):
     def packing_values_for_line(
         self, line: OrderLine, quantity: Decimal
     ) -> tuple[Decimal | None, Decimal | None, Decimal | None, Decimal | None]:
-        carton_size = line.product.carton_qty
+        product = line.product
+        carton_size = product.carton_qty
         cartons = quantity / carton_size if carton_size else None
+        unit_net = product.net_weight if product.net_weight is not None else line.po_net_weight
+        unit_gross = (
+            product.gross_weight if product.gross_weight is not None else line.po_gross_weight
+        )
         net = (
-            (line.net_weight * cartons).quantize(Decimal("0.01"))
-            if line.net_weight is not None and cartons is not None
+            (unit_net * cartons).quantize(Decimal("0.01"))
+            if unit_net is not None and cartons is not None
             else None
         )
         gross = (
-            (line.gross_weight * cartons).quantize(Decimal("0.01"))
-            if line.gross_weight is not None and cartons is not None
+            (unit_gross * cartons).quantize(Decimal("0.01"))
+            if unit_gross is not None and cartons is not None
             else None
         )
-        product = line.product
         cbm = product.cbm
-        if product.length is not None and product.width is not None and product.height is not None:
+        if (
+            cbm is None
+            and product.length is not None
+            and product.width is not None
+            and product.height is not None
+        ):
             cbm = product.length * product.width * product.height / Decimal("1000000")
         return (
             cartons,
@@ -152,9 +161,11 @@ class ShefishRules(RoRules):
 
     def packing_weight_source_for_line(self, line: OrderLine, field: str) -> tuple[str, str, str]:
         label = "N/W" if field == "net_weight" else "G/W"
-        value = line.po_net_weight if field == "net_weight" else line.po_gross_weight
-        sheet = "PO record" if value is not None else "DATA BASE"
-        sheet_label = "PO RECORD 2026" if value is not None else "DATA BASE"
+        db_value = line.product.net_weight if field == "net_weight" else line.product.gross_weight
+        po_value = line.po_net_weight if field == "net_weight" else line.po_gross_weight
+        use_po = db_value is None and po_value is not None
+        sheet = "PO record" if use_po else "DATA BASE"
+        sheet_label = "PO RECORD 2026" if use_po else "DATA BASE"
         return sheet, field, f"{sheet_label} {label} × CTNS"
 
 

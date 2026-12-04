@@ -426,3 +426,55 @@ def test_pl_po_no_comes_from_po_record(context: GenerationContext, seller: str) 
     assert rules_by_field["line[0].net_weight"].endswith("N/W × CTNS")
     assert rules_by_field["line[0].gross_weight"].endswith("G/W × CTNS")
     assert rules_by_field["line[0].cbm"] == "DATA BASE CBM（或 L × W × H / 1,000,000）× CTNS"
+
+
+def test_pl_packing_prefers_data_base_weights_and_cbm(context: GenerationContext) -> None:
+    from ro_generator.generator import preview_invoice_group_from_snapshot
+
+    wb = load_workbook(context.base_file)
+    db = wb["DATA BASE"]
+    cbm_col = db.max_column + 1
+    db.cell(1, cbm_col, "CBM")
+    for row in range(2, db.max_row + 1):
+        # 故意与 L*W*H/1_000_000 (0.02) 不同，验证优先取 DATA BASE.CBM
+        db.cell(row, cbm_col, 0.05)
+
+    po = wb["PO RECORD 2026"]
+    nw_col = po.max_column + 1
+    gw_col = po.max_column + 2
+    po.cell(1, nw_col, "N/W")
+    po.cell(1, gw_col, "G/W")
+    for row in range(2, po.max_row + 1):
+        # 故意与 DATA BASE 的 N/W=2、G/W=3 不同，验证优先取 DATA BASE
+        po.cell(row, nw_col, 99)
+        po.cell(row, gw_col, 88)
+
+    wb.save(context.base_file)
+    wb.close()
+
+    snapshot = build_workbook_snapshot(str(context.base_file), context=context)
+    summary = snapshot.invoice_summary[0]
+    result = preview_invoice_group_from_snapshot(
+        snapshot,
+        summary.invoice_group_key,
+        seller="GS PTE",
+        document="PL",
+        context=context,
+    )
+    assert result.status == "success", result.errors
+    assert result.preview is not None
+    # 第 0 行 qty=60, round value=6 -> CTNS=10
+    first = result.preview.lines[0]
+    assert first["carton_count"] == "10"
+    assert first["net_weight"] == "20.00"
+    assert first["gross_weight"] == "30.00"
+    assert first["cbm"] == "0.5000"
+    sources = {
+        str(entry["preview_field"]): entry
+        for entry in result.preview.source_entries
+        if str(entry.get("preview_field", "")).startswith("line[0].")
+    }
+    assert sources["line[0].net_weight"]["sheet"] == "DATA BASE"
+    assert sources["line[0].net_weight"]["rule"] == "DATA BASE N/W × CTNS"
+    assert sources["line[0].gross_weight"]["sheet"] == "DATA BASE"
+    assert sources["line[0].gross_weight"]["rule"] == "DATA BASE G/W × CTNS"
