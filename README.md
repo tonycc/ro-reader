@@ -247,7 +247,12 @@ pnpm run test:e2e
 pnpm run test:e2e:http
 ```
 
-Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.0`。
+Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.1`。
+
+## 1.6.1 更新
+
+- 调整 **FOLSOM** 月度出货数量取数规则：扫描 `PO RECORD` 所有 6 位月份列（`202601`～`202612`），当仅有一列非空且大于 0 时直接取该列，支持发票号沿用 PI 日期而跨月出货；多列非空时按 `INVOICE#` 中的 `YYYYMM` 精确匹配，未命中时不猜测。
+- 新增自动化 Release 流水线（`.github/workflows/release.yml`），推送 `v*` tag 后自动完成 macOS / Windows 双端构建与 GitHub Release 发布。
 
 ## 1.6.0 更新
 
