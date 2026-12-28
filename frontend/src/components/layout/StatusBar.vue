@@ -3,6 +3,7 @@ import { useWorkbench } from "../../stores/workbench";
 import { computed } from "vue";
 
 const wb = useWorkbench();
+const APP_VERSION = import.meta.env.VITE_APP_VERSION;
 const currentStatus = computed(() => wb.previewScope === "invoice" ? wb.invoiceStatus : wb.poStatus);
 const hasSelection = computed(() => wb.previewScope === "invoice"
   ? Boolean(wb.selectedInvoiceGroup)
@@ -24,7 +25,7 @@ const statusColor = computed(() => {
       <template v-if="hasSelection"> · {{ wb.blockingErrors.length }} blocking · {{ wb.warnings.length }} warnings</template>
     </span>
     <span v-if="wb.lastExportFile">已导出: {{ wb.lastExportFile.split("/").pop() }}</span>
-    <span>Local service :54321</span>
+    <span data-testid="app-version">v{{ APP_VERSION }} · Local service :54321</span>
   </footer>
 </template>
 
