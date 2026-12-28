@@ -207,9 +207,36 @@ class FolsomRules(RoRules):
     ) -> tuple[object | None, str]:
         invoice_no = str(row.get(schema.field("PO record", "inv_no")) or "")
         match = re.search(r"(?<!\d)(20\d{2}(?:0[1-9]|1[0-2]))", invoice_no)
-        # 严格按发票号解析出的 YYYYMM 定位同名月份列，不借用其他月份。
-        column = match.group(1) if match else schema.field("PO record", "ship_qty")
-        return row.get(column), column
+        invoice_month = match.group(1) if match else None
+
+        # 扫描所有 6 位年月列（如 202601–202612），收集非空且大于 0 的出货列。
+        non_empty: list[tuple[str, object]] = []
+        for col, raw in row.items():
+            if not re.fullmatch(r"20\d{2}(?:0[1-9]|1[0-2])", str(col)):
+                continue
+            if raw is None or raw == "":
+                continue
+            try:
+                if Decimal(str(raw).strip()) <= 0:
+                    continue
+            except Exception:
+                pass
+            non_empty.append((str(col), raw))
+
+        # 1) 仅有唯一非空出货月列时直接取该列（兼容发票号沿用 PI 日期而跨月出货）。
+        if len(non_empty) == 1:
+            col, val = non_empty[0]
+            return val, col
+
+        # 2) 多列非空时优先按 INVOICE# 中的 YYYYMM 精确匹配；未命中时不猜测。
+        if len(non_empty) > 1 and invoice_month is not None:
+            for col, val in non_empty:
+                if col == invoice_month:
+                    return val, col
+            return None, invoice_month
+
+        fallback_col = invoice_month or schema.field("PO record", "ship_qty")
+        return None, fallback_col
 
     def uses_po_record_unit_price(self, document_type: str) -> bool:
         return document_type == "INVOICE"

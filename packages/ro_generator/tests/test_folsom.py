@@ -247,3 +247,37 @@ def test_folsom_invoice_group_variants_and_independent_pl_cartons(
             else:
                 assert set(wb.sheetnames) == {"INVOICE", "Packing List"}
             wb.close()
+
+
+def test_folsom_shipment_quantity_supports_cross_month_single_column() -> None:
+    profile = create_folsom_profile()
+    rules = profile.rules
+    schema = profile.schema
+
+    # 1. 跨月：INVOICE# 为 202607，实际出货填在唯一非空列 202611
+    val, col = rules.shipment_quantity_for_row(
+        {"INVOICE#": "2301-202607160001", "202607": None, "202611": 200},
+        schema,
+    )
+    assert (val, col) == (200, "202611")
+
+    # 2. 多月非空：按 INVOICE# 中的 YYYYMM 精确命中
+    val, col = rules.shipment_quantity_for_row(
+        {"INVOICE#": "2301-202611160001", "202607": 100, "202611": 200},
+        schema,
+    )
+    assert (val, col) == (200, "202611")
+
+    # 3. 多月非空但 INVOICE# 年月未命中：不猜测，返回 None
+    val, col = rules.shipment_quantity_for_row(
+        {"INVOICE#": "2301-202609160001", "202607": 100, "202611": 200},
+        schema,
+    )
+    assert (val, col) == (None, "202609")
+
+    # 4. 全部月份列为空或 0：返回 None
+    val, col = rules.shipment_quantity_for_row(
+        {"INVOICE#": "2301-202607160001", "202607": 0, "202611": None},
+        schema,
+    )
+    assert (val, col) == (None, "202607")
