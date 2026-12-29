@@ -247,7 +247,13 @@ pnpm run test:e2e
 pnpm run test:e2e:http
 ```
 
-Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.1`。
+Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.2`。
+
+## 1.6.2 更新
+
+- 调整 **FOLSOM** 模具与佣金品名取值规则：`EMAX PTE` 模具发票（收款用 / 内部）品名取 `PO RECORD` H 列 `EP开给ALL LINK发票 模具品名`，`STAR EVERLAST` B 套（做账用）Invoice 与 PL 品名取 I 列 `星耀恒开给ALL LINK佣金品名（B套做账用）`，对应列为空时严格留空不回退 G 列。
+- 更新 **FOLSOM** 运行时 Excel 模板样式与字体，并将 `ALL LINK` Invoice `F7` 标签修正为 `Document Date:`。
+- 工作台底部状态栏新增当前系统版本号展示（`v1.6.2`）。
 
 ## 1.6.1 更新
 
