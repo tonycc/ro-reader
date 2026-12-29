@@ -314,6 +314,23 @@ class FolsomRules(RoRules):
         _ = (document_type, seller, scope)
         return "PO record", "final_ex_factory_date"
 
+    def line_description_for_document(
+        self,
+        line: OrderLine,
+        document_type: str,
+        seller: str,
+        price_seller: str | None = None,
+    ) -> str | None:
+        _ = seller
+        if document_type == "INVOICE" and price_seller in {
+            "EMAX PTE_TOOLING",
+            "EMAX PTE_TOOLING_INTERNAL",
+        }:
+            return line.tooling_description or ""
+        if document_type in {"INVOICE", "PL"} and price_seller == "STAR EVERLAST_B":
+            return line.commission_description or ""
+        return None
+
     def packing_values_for_line(
         self, line: OrderLine, quantity: Decimal
     ) -> tuple[Decimal | None, Decimal | None, Decimal | None, Decimal | None]:

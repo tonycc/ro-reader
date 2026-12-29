@@ -1091,6 +1091,7 @@ def build_document_model(
             buyer=buyer,
             po_no=po_no,
             invoice_no=invoice_no,
+            price_seller=variant.price_seller if variant else None,
         )
     elif doc_type == "CI":
         build_result = build_invoice_model(
@@ -1108,6 +1109,7 @@ def build_document_model(
             buyer=buyer,
             po_no=po_no,
             invoice_no=invoice_no,
+            price_seller=variant.price_seller if variant else None,
         )
     else:
         build_result = build_invoice_model(
