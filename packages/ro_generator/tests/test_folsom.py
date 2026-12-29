@@ -171,7 +171,7 @@ def test_folsom_invoice_group_variants_and_independent_pl_cartons(
     assert set(group.sellers) == {"ALL LINK", "EMAX PTE", "STAR EVERLAST", "GS OD"}
 
     # 1. EMAX PTE INVOICE 预览 -> 4 变体，单价取 PO RECORD (P=62.50, S=28.00, T=34.50, U=7.50)
-    # 且品名严格按模板规则取 PR G列 (SYN REEL 5000)，不取 H列 TOOLING COST
+    # 模具发票（收款用 & 内部）品名取 PR H列 (TOOLING COST)，货物流/对星耀恒取 PR G列
     emax_inv = preview_invoice_group_from_snapshot(
         snapshot,
         group.invoice_group_key,
@@ -187,9 +187,15 @@ def test_folsom_invoice_group_variants_and_independent_pl_cartons(
         "$34.50",
         "$7.50",
     ]
-    assert all(p.lines[0]["description"] == "SYN REEL 5000" for p in emax_inv.previews)
+    assert [p.lines[0]["description"] for p in emax_inv.previews] == [
+        "SYN REEL 5000 TOOLING COST",
+        "SYN REEL 5000",
+        "SYN REEL 5000 TOOLING COST",
+        "SYN REEL 5000",
+    ]
 
-    # 2. STAR EVERLAST INVOICE 预览 -> 3 变体 (A套 7.50, B套 7.50, EMAX 28.00)，品名均为 PR G列
+    # 2. STAR EVERLAST INVOICE & PL 预览 -> 3 变体 (A套, B套, EMAX)
+    # B套做账用 Invoice & PL 品名取 PR I列 (COMMISSION FEE)，其余取 PR G列
     se_inv = preview_invoice_group_from_snapshot(
         snapshot,
         group.invoice_group_key,
@@ -200,7 +206,26 @@ def test_folsom_invoice_group_variants_and_independent_pl_cartons(
     assert se_inv.status == "success"
     assert len(se_inv.previews) == 3
     assert [p.lines[0]["unit_price"] for p in se_inv.previews] == ["$7.50", "$7.50", "$28.00"]
-    assert all(p.lines[0]["description"] == "SYN REEL 5000" for p in se_inv.previews)
+    assert [p.lines[0]["description"] for p in se_inv.previews] == [
+        "SYN REEL 5000",
+        "SYN REEL 5000 COMMISSION FEE",
+        "SYN REEL 5000",
+    ]
+
+    se_pl = preview_invoice_group_from_snapshot(
+        snapshot,
+        group.invoice_group_key,
+        seller="STAR EVERLAST",
+        document="PL",
+        context=folsom_context,
+    )
+    assert se_pl.status == "success"
+    assert len(se_pl.previews) == 3
+    assert [p.lines[0]["description"] for p in se_pl.previews] == [
+        "SYN REEL 5000",
+        "SYN REEL 5000 COMMISSION FEE",
+        "SYN REEL 5000",
+    ]
 
     # 3. ALL LINK PL 预览 -> FOLSOM 独立装箱与箱号规则：
     # Line 1: qty=200, Master carton=12 -> CTNS=17, Fr=1, To=17
@@ -281,3 +306,52 @@ def test_folsom_shipment_quantity_supports_cross_month_single_column() -> None:
         schema,
     )
     assert (val, col) == (None, "202607")
+
+
+def test_folsom_tooling_and_commission_description_no_fallback_when_blank() -> None:
+    from ro_generator.models import OrderLine, Product
+
+    rules = create_folsom_profile().rules
+    product = Product(sap="M1", description="BASE DESC", category=3)
+    blank_line = OrderLine(
+        po_no="F1",
+        item_line_no="1",
+        sap="M1",
+        description="BASE DESC",
+        po_record_description="PR G DESC",
+        tooling_description=None,
+        commission_description=None,
+        category=3,
+        quantity=Decimal("10"),
+        product=product,
+    )
+
+    # 模具发票与 B套 Invoice/PL 在 H/I 列为空时严格返回 ""，不回退 G 列
+    assert (
+        rules.line_description_for_document(blank_line, "INVOICE", "EMAX PTE", "EMAX PTE_TOOLING")
+        == ""
+    )
+    assert (
+        rules.line_description_for_document(
+            blank_line, "INVOICE", "EMAX PTE", "EMAX PTE_TOOLING_INTERNAL"
+        )
+        == ""
+    )
+    assert (
+        rules.line_description_for_document(
+            blank_line, "INVOICE", "STAR EVERLAST", "STAR EVERLAST_B"
+        )
+        == ""
+    )
+    assert (
+        rules.line_description_for_document(blank_line, "PL", "STAR EVERLAST", "STAR EVERLAST_B")
+        == ""
+    )
+    # 其余单据/变体返回 None，走通用逻辑
+    assert (
+        rules.line_description_for_document(blank_line, "INVOICE", "EMAX PTE", "EMAX PTE") is None
+    )
+    assert (
+        rules.line_description_for_document(blank_line, "INVOICE", "STAR EVERLAST", "STAR EVERLAST")
+        is None
+    )

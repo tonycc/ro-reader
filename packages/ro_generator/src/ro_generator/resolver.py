@@ -628,6 +628,16 @@ def _resolve_row(
         ship_qty_source_field=ship_qty_field,
         balance_qty=_decimal_or_none(row.get(_po("balance_qty"))),
         po_record_description=_str_or_none(row.get(_po("description"))),
+        tooling_description=(
+            _str_or_none(row.get(_po("tooling_description")))
+            if po_aliases.headers("tooling_description")
+            else None
+        ),
+        commission_description=(
+            _str_or_none(row.get(_po("commission_description")))
+            if po_aliases.headers("commission_description")
+            else None
+        ),
         customer_po_description=_resolve_customer_po_field(
             sap=sap,
             customer_po_lookup=customer_po_lookup,

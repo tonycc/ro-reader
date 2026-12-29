@@ -442,6 +442,16 @@ class PfRules:
             )
         return tuple(items), tuple(missing)
 
+    def line_description_for_document(
+        self,
+        line: OrderLine,
+        document_type: str,
+        seller: str,
+        price_seller: str | None = None,
+    ) -> str | None:
+        del line, document_type, seller, price_seller
+        return None
+
 
 def _dimension_cbm(line: OrderLine) -> Decimal | None:
     product = line.product

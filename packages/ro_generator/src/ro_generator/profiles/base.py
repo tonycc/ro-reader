@@ -122,6 +122,16 @@ class CustomerRules(Protocol):
         """返回动态路由的表头地址覆盖（如按 PO 前缀切换 Bill To / Ship To）。"""
         ...
 
+    def line_description_for_document(
+        self,
+        line: OrderLine,
+        document_type: str,
+        seller: str,
+        price_seller: str | None = None,
+    ) -> str | None:
+        """返回特定单据/变体的品名覆盖；返回 None 时沿用通用描述解析。"""
+        ...
+
     def category_for_value(self, value: object) -> int | None:
         """把当前客户的 Category 表达转换为核心统一类别编号。"""
 

@@ -192,6 +192,8 @@ class OrderLine:
     ship_qty_source_field: str | None = None  # 实际出货数量来源列（PF 为 2601–2612）
     balance_qty: Decimal | None = None  # BALANCE QTY
     po_record_description: str | None = None
+    tooling_description: str | None = None
+    commission_description: str | None = None
     customer_po_description: str | None = None  # 客户PO "Material Description" 列
     customer_po_document_date: date | None = None  # 客户PO "PO Creation Date" 列
     customer_po_upc: str | None = None

@@ -39,6 +39,8 @@ field_aliases:
     pi_no: "PI#"
     sap: "Model #"
     description: REEL DESCRIPTION
+    tooling_description: EP开给ALL LINK发票 模具品名
+    commission_description: 星耀恒开给ALL LINK佣金品名（B套做账用）
     quantity: QTY
     order_date: ORDER DATE
     final_ex_factory_date: PI DATE

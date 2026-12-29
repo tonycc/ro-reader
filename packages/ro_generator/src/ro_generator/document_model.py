@@ -383,17 +383,28 @@ def _assemble_lines(
             else original_line.item_line_no
         )
 
-        description_spec = resolve_line_field_spec(
-            "description", document_type=document_type, seller=seller
+        override_description = current_rules().line_description_for_document(
+            original_line,
+            document_type,
+            seller,
+            price_seller,
         )
-        if description_spec.source_sheet == current_schema().sheet(
-            "客户PO"
-        ).name and description_spec.source_field == current_schema().field("客户PO", "description"):
-            line_description = original_line.customer_po_description or ""
-        elif use_po_record_description and original_line.po_record_description:
-            line_description = original_line.po_record_description
+        if override_description is not None:
+            line_description = override_description
         else:
-            line_description = original_line.description
+            description_spec = resolve_line_field_spec(
+                "description", document_type=document_type, seller=seller
+            )
+            if description_spec.source_sheet == current_schema().sheet(
+                "客户PO"
+            ).name and description_spec.source_field == current_schema().field(
+                "客户PO", "description"
+            ):
+                line_description = original_line.customer_po_description or ""
+            elif use_po_record_description and original_line.po_record_description:
+                line_description = original_line.po_record_description
+            else:
+                line_description = original_line.description
 
         ex_factory_date = current_rules().line_ex_factory_date_for_line(
             original_line,
@@ -865,9 +876,14 @@ def build_pl_model(
     buyer: str,
     po_no: str,
     invoice_no: str | None = None,
+    price_seller: str | None = None,
 ) -> BuildResult:
     """PL：按 INV# 过滤，使用 SHIP QTY，额外要求装箱字段完整。"""
-    segment = _price_segment("PL", seller, buyer)
+    segment = (
+        (price_seller, current_rules().buyer_for(price_seller) or "")
+        if price_seller is not None
+        else _price_segment("PL", seller, buyer)
+    )
     messages: list[ValidationMessage] = []
 
     doc_lines, assemble_msgs = _assemble_lines(
@@ -879,6 +895,7 @@ def build_pl_model(
         packing=True,
         use_po_record_description=True,
         seller=seller,
+        price_seller=price_seller,
     )
     if assemble_msgs:
         messages.extend(assemble_msgs)

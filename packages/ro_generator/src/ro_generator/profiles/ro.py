@@ -293,6 +293,16 @@ class RoRules:
         del line, document_type, seller
         return ()
 
+    def line_description_for_document(
+        self,
+        line: OrderLine,
+        document_type: str,
+        seller: str,
+        price_seller: str | None = None,
+    ) -> str | None:
+        del line, document_type, seller, price_seller
+        return None
+
 
 def _carton_total(value_per_carton: Decimal | None, cartons: Decimal | None) -> Decimal | None:
     if value_per_carton is None or cartons is None:
