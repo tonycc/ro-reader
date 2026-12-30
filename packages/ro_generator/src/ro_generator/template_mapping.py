@@ -56,6 +56,7 @@ class LineColumns:
     width: str | None = None  # PL 专用
     height: str | None = None  # PL 专用
     confirmed_ex_factory_date: str | None = None  # EMAX PI 专用
+    pi_eta: str | None = None  # PF EMAX Invoice PI ETA DATE 列
     extras: dict[str, str] = field(default_factory=dict)  # 未来扩展列，免改代码
 
 
@@ -389,6 +390,7 @@ def _parse_columns(raw: dict[object, object], yaml_path: Path) -> LineColumns:
         "width",
         "height",
         "confirmed_ex_factory_date",
+        "pi_eta",
     }
 
     parsed: dict[str, str] = {}
@@ -962,6 +964,7 @@ def iter_line_columns(cols: LineColumns) -> list[tuple[str, str]]:
         "width",
         "height",
         "confirmed_ex_factory_date",
+        "pi_eta",
     ):
         v = getattr(cols, key)
         if isinstance(v, str):

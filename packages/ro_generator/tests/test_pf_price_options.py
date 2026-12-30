@@ -507,13 +507,13 @@ def test_breakpoint_floor_matching(tmp_path: Path) -> None:
     assert hit.column == "EMAX-GS COMBO FOB 2026 留下3%"
 
 
-def test_strict_label_matching_no_fuzzy(tmp_path: Path) -> None:
-    """「厂家价格4」≠「厂家价格3/4」：字面不等即不命中。"""
+def test_slash_label_alias_matching_and_no_unrelated_fuzzy(tmp_path: Path) -> None:
+    """斜杠合并组标签可展开匹配单版本，但不做无关联模糊匹配且字面组优先。"""
     book = _pf_book(tmp_path)
     hit = book.resolve("PI", "SK", date(2026, 6, 12))
     assert hit.kind == "options"
     assert hit.column == "GS-SK/YM COMBO FOB 2026"
-    # 组标签改为「厂家价格3/4」时，「厂家价格4」不得模糊命中
+    # 组标签为「厂家价格3/4」时，「厂家价格4」应自动命中该合并组
     groups = build_price_groups({6: "厂家价格3/4"}, {"GS-SK/YM COMBO FOB 2026": 6})
     book2 = PriceBook(
         options=book.options,
@@ -522,8 +522,20 @@ def test_strict_label_matching_no_fuzzy(tmp_path: Path) -> None:
         doc_keys=book.doc_keys,
     )
     hit2 = book2.resolve("PI", "SK", date(2026, 6, 12))
-    assert hit2.kind == "missing"
+    assert hit2.kind == "options"
     assert hit2.version_label == "厂家价格4"
+    assert hit2.column == "GS-SK/YM COMBO FOB 2026"
+    # 未包含在「3/4」中的「厂家价格5」不得模糊命中
+    hit3 = book2.resolve("PI", "SK", date(2026, 8, 1))
+    assert hit3.kind == "missing"
+    assert hit3.version_label == "厂家价格5"
+    # 若同时存在独立字面组「中间商价格7」与合并组「中间商价格6/7」，字面组优先
+    groups_priority = build_price_groups(
+        {6: "中间商价格6/7", 9: "中间商价格7"},
+        {"EMAX-GS COMBO 6/7": 6, "EMAX-GS COMBO 7": 9},
+    )
+    assert groups_priority["中间商价格6"].combo == "EMAX-GS COMBO 6/7"
+    assert groups_priority["中间商价格7"].combo == "EMAX-GS COMBO 7"
 
 
 def test_options_missing_key_column_is_issue(tmp_path: Path) -> None:
@@ -885,3 +897,94 @@ def test_missing_options_value_header_blocks_snapshot(tmp_path: Path) -> None:
     context = GenerationContext(profile=profile, base_file=base_file)
     with pytest.raises(BuildSnapshotError, match="EMAX-PI"):
         build_workbook_snapshot(str(base_file), context=context)
+
+
+def test_pf_emax_invoice_and_pl_eta_pi_eta_and_combo_cost_breakdown(tmp_path: Path) -> None:
+    """PF EMAX PTE Invoice/PL：ETA 表头、PI ETA DATE（日期与文本混排）及 Combo 成本拆分。"""
+    from ro_generator.generator import generate
+
+    base_file = _make_pf_base(tmp_path, category="Combo", actual_ex_factory="2026-09-15")
+    workbook = load_workbook(base_file)
+
+    # 给 DDP价格5（第 8 列 H）补齐 ROD/REEL 组件列（插在第 9/10 列，位于 DDP价格6 之前）
+    db = workbook["DATA BASE TEMPLATE"]
+    db.insert_cols(9, amount=2)
+    db["I2"] = "PF-EMAX ROD DDP 2026 EFFECTIVE AS OF JUN/12/26-OPO"
+    db["J2"] = "PF-EMAX REEL DDP 2026 EFFECTIVE AS OF JUN/12/26-OPO"
+    db["I3"] = 31
+    db["J3"] = 20
+
+    # PO RECORD 26 补充 ETA TO KCDC-Warehouse 和 PI ETA 两列，并新增一行纯文本 PI ETA
+    pr = workbook["PO RECORD 26"]
+    eta_col = pr.max_column + 1
+    pi_eta_col = pr.max_column + 2
+    pr.cell(1, eta_col, "ETA TO KCDC-Warehouse")
+    pr.cell(1, pi_eta_col, "ETA TO KCDC-Warehouse( EX-FACTORYDATE+55days)PI ETA")
+    pr.cell(2, eta_col, date(2027, 2, 19))
+    pr.cell(2, pi_eta_col, date(2027, 2, 14))
+    pr.append(
+        [
+            "4500000001",
+            20,
+            "10001",
+            "G26010101",
+            30,
+            "2026-09-15",
+            0,
+            date(2027, 2, 19),
+            "690pcs 2027/1/12, balance 2027/3/2",
+        ]
+    )
+    workbook.save(base_file)
+    workbook.close()
+
+    snapshot, context = _snapshot(base_file)
+    inv_preview = _preview(snapshot, context, "EMAX PTE", ("INVOICE",))
+    assert inv_preview.status == "success", inv_preview.errors
+    assert inv_preview.preview is not None
+    assert inv_preview.preview.resolved_values["eta"] == "2027-02-19"
+    assert inv_preview.preview.lines[0]["pi_eta"] == date(2027, 2, 14)
+    assert inv_preview.preview.lines[1]["pi_eta"] == "690pcs 2027/1/12, balance 2027/3/2"
+    assert [
+        (row["component"], row["unit_price"]) for row in inv_preview.preview.cost_breakdown
+    ] == [
+        ("RODS", "$31.00"),
+        ("REELS", "$20.00"),
+    ]
+
+    pl_preview = _preview(snapshot, context, "EMAX PTE", ("PL",))
+    assert pl_preview.status == "success", pl_preview.errors
+    assert pl_preview.preview is not None
+    assert pl_preview.preview.resolved_values["eta"] == "2027-02-19"
+
+    output_dir = tmp_path / "out"
+    result = generate(
+        DocumentRequest(
+            base_file=str(base_file),
+            po_no="4500000001",
+            documents=("INVOICE", "PL"),
+            seller="EMAX PTE",
+            invoice_no="G26010101",
+            output_dir=str(output_dir),
+        ),
+        context=context,
+    )
+    assert result.status == "success", result.errors
+    inv_wb = load_workbook(output_dir / next(f for f in result.files if "INVOICE" in f))
+    inv_ws = inv_wb["PF Standard Invoice format"]
+    assert inv_ws["F6"].value == "ETA TO KCDC-Warehouse:"
+    assert inv_ws["G6"].value == "2027-02-19"
+    assert inv_ws["I19"].value == "PI ETA DATE"
+    assert inv_ws["I20"].value.date() == date(2027, 2, 14)
+    assert inv_ws["I21"].value == "690pcs 2027/1/12, balance 2027/3/2"
+    assert inv_ws["E32"].value == "PF test item - RODS"
+    assert inv_ws["F32"].value == 31
+    assert inv_ws["E33"].value == "PF test item - REELS"
+    assert inv_ws["F33"].value == 20
+    inv_wb.close()
+
+    pl_wb = load_workbook(output_dir / next(f for f in result.files if "PL" in f))
+    pl_ws = pl_wb["PL"]
+    assert pl_ws["I7"].value == "ETA TO KCDC-Warehouse："
+    assert pl_ws["J7"].value == "2027-02-19"
+    pl_wb.close()

@@ -1,10 +1,10 @@
 document: INVOICE
-template_version: pf_2026.1
+template_version: pf_2026.2
 template: templates/emax/invoice.xlsx
 sheet: PF Standard Invoice format
 header:
   invoice_no: B6
-  etd_baseline: G6
+  eta: G6
   incoterm: B7
   payment_terms: B8
   document_date: G7
@@ -51,6 +51,19 @@ lines:
     unit_price: F
     quantity: G
     amount: H
+    pi_eta: I
+cost_breakdown:
+  caption_range: A29:H29
+  header_height: 30
+  start_row: 31
+  style_source_row: 31
+  reserved_rows: 1
+  columns:
+    po_no: B
+    item_line_no: C
+    item_number: D
+    description: E
+    unit_price: F
 totals:
   subtotal: H21
   amount: H22
@@ -76,8 +89,17 @@ preview_content:
     unit_price: USD Unit Price
     quantity: Quantity
     amount: USD Amount
+    pi_eta: PI ETA DATE
   notes:
-    - Combo cost breakdown section is retained in the workbook template.
+    - Combo cost breakdown：Category 为 Combo 时按 INV# 展示 RODS、REELS 价格，重复项去重。
+  cost_breakdown:
+    title: Cost breakdown and actual manufacturer breakdown (Additional info required for NA specified product)
+    column_labels:
+      po_no: PO Number
+      item_line_no: PO item Line Number
+      item_number: Item Number
+      description: Description
+      unit_price: USD unit price breakdown
   layout:
     top:
       left: [seller_info]
@@ -85,4 +107,4 @@ preview_content:
       right: []
     info:
       left: [invoice_no, incoterm, payment_terms, bill_to, bill_to_line2, bill_to_line3, port_of_loading, final_destination, number_of_cartons]
-      right: [etd_baseline, document_date, ex_factory_date, ship_to, ship_to_line2, ship_to_line3, manufacturer_code, manufacturer, manufacturer_address, manufacturer_address_2]
+      right: [eta, document_date, ex_factory_date, ship_to, ship_to_line2, ship_to_line3, manufacturer_code, manufacturer, manufacturer_address, manufacturer_address_2]
