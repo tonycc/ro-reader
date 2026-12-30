@@ -184,6 +184,11 @@ LINE_FIELD_SPECS: Final[dict[str, LineFieldSpec]] = {
         source_field="ship_date",
         none_placeholder="需填: 出厂日期",
     ),
+    "pi_eta": LineFieldSpec(
+        rule="PO record 的 PI ETA 列",
+        source_sheet=SHEET_PO_RECORD,
+        source_field="pi_eta",
+    ),
 }
 
 

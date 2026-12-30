@@ -390,9 +390,7 @@ class TestPreviewDocumentHeaders:
         workbook = load_workbook(mapping.template_path)
         sheet = workbook[mapping.sheet]
         try:
-            assert mapping.template_version == (
-                "pf_2026.4" if mapping_path == PF_GS_PL_MAPPING else "pf_2026.3"
-            )
+            assert mapping.template_version == "pf_2026.4"
             columns = mapping.lines.columns
             addrs = [
                 f"{letter}{mapping.lines.style_source_row}"

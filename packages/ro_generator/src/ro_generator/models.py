@@ -200,6 +200,7 @@ class OrderLine:
     po_record_upc: str | None = None
     pi_no: str | None = None
     eta: date | None = None
+    pi_eta: date | str | None = None
     sk_ym_invoice_no: str | None = None  # SK/YM INVOICE NO.
     reel_sap: str | None = None
     reel_description: str | None = None

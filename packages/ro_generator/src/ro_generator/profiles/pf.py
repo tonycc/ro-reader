@@ -403,7 +403,7 @@ class PfRules:
         document_type: str,
         seller: str,
     ) -> tuple[tuple[CostBreakdownItem, ...], tuple[str, ...]]:
-        if document_type != "INVOICE" or seller != "GS PTE":
+        if document_type != "INVOICE" or seller not in {"GS PTE", "EMAX PTE"}:
             return (), ()
         # Invoice 截图的业务规则以 PO RECORD CATEGORY 识别 Combo；部分旧行没有
         # 该列时再回退到 DATA BASE 品类，避免把非 Combo 行错误拆分。

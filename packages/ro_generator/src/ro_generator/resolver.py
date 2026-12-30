@@ -654,6 +654,7 @@ def _resolve_row(
         po_record_upc=_str_or_none(row.get(_po("upc"))),
         pi_no=_str_or_none(row.get(_po("pi_no"))),
         eta=_date_or_none(row.get(_po("eta"))),
+        pi_eta=_date_or_str_or_none(row.get(_po("pi_eta"))),
         sk_ym_invoice_no=_str_or_none(row.get(_po("sk_ym_invoice_no"))),
         reel_sap=_str_or_none(row.get(_po("reel_sap"))) or product.reel_sap,
         reel_description=_str_or_none(row.get(_po("reel_description"))) or product.reel_description,
@@ -1226,6 +1227,14 @@ def _date_or_none(value: object) -> date | None:
             except ValueError:
                 continue
     return None
+
+
+def _date_or_str_or_none(value: object) -> date | str | None:
+    """优先转为 date；无法解析为单一日期时保留非空文本（如分批交期说明）。"""
+    parsed = _date_or_none(value)
+    if parsed is not None:
+        return parsed
+    return _str_or_none(value)
 
 
 __all__ = [

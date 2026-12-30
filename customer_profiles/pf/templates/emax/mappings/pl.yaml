@@ -1,10 +1,11 @@
 document: PL
-template_version: pf_2026.3
+template_version: pf_2026.4
 template: templates/emax/pl.xlsx
 sheet: PL
 header:
   invoice_no: D6
   document_date: J6
+  eta: J7
   packing_list_of: D7
   ship_to: D8
   ship_to_line2: D9
@@ -80,4 +81,4 @@ preview_content:
       right: []
     info:
       left: [invoice_no, packing_list_of, ship_to, ship_to_line2, ship_to_line3, shipped_by, from_port, shipping_marks_label, shipping_mark_1, shipping_mark_2, shipping_mark_3, shipping_mark_4]
-      right: [document_date, destination]
+      right: [document_date, eta, destination]

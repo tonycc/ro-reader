@@ -391,6 +391,22 @@ _PROFILE_HEADER_OVERRIDES: Final[dict[tuple[str, str, str, str], HeaderFieldOver
         "rule": 'PO RECORD Y列 "ETD ON BOARD"，按 INV# 筛选',
         "model_attr": "etd_on_board",
     },
+    ("pf", "INVOICE", "EMAX PTE", "eta"): {
+        "label": "ETA TO KCDC-Warehouse",
+        "source_type": "base_field",
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "eta",
+        "rule": 'PO RECORD 的 "ETA TO KCDC-Warehouse" 列，按 INV# 筛选',
+        "model_attr": "eta",
+    },
+    ("pf", "PL", "EMAX PTE", "eta"): {
+        "label": "ETA TO KCDC-Warehouse",
+        "source_type": "base_field",
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "eta",
+        "rule": 'PO RECORD 的 "ETA TO KCDC-Warehouse" 列，按 INV# 筛选',
+        "model_attr": "eta",
+    },
     ("pf", "PI", "GS PTE", "pi_no"): {
         "source_type": "base_field",
         "source_sheet": SHEET_CUSTOMER_PO,

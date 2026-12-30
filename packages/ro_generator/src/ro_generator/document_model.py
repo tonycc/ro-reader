@@ -111,6 +111,7 @@ class DocumentLine:
     height: Decimal | None = None
     confirmed_ex_factory_date: date | None = None
     po_ex_factory_date: date | None = None  # PO record "FINAL EX-FACTORY DATE"
+    pi_eta: date | str | None = None  # PO record "PI ETA"（可为日期或分批文本）
     quantity_source_field: str | None = None
     quantity_constraint_codes: tuple[str, ...] = ()
     quantity_constraint_messages: tuple[str, ...] = ()
@@ -450,6 +451,7 @@ def _assemble_lines(
                 height=original_line.product.height if packing else None,
                 confirmed_ex_factory_date=ex_factory_date,
                 po_ex_factory_date=original_line.po_ex_factory_date,
+                pi_eta=original_line.pi_eta,
                 quantity_source_field=(
                     original_line.ship_qty_source_field
                     if document_type in {"INVOICE", "PL", "CI", "RO_PL"}

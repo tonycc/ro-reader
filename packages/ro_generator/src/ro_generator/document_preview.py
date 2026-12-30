@@ -89,6 +89,7 @@ _COLUMN_LABEL_DEFAULTS: dict[str, str] = {
     "carton_from": "Fr",
     "carton_to": "To",
     "confirmed_ex_factory_date": "EX-FACTORY DATE",
+    "pi_eta": "PI ETA DATE",
 }
 
 _DOC_TITLE_DEFAULTS: dict[str, str] = {

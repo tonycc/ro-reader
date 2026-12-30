@@ -88,6 +88,8 @@ field_aliases:
     final_ex_factory_date: NEW DATE EX -FACTORY DATE
     actual_ex_factory_date: ACTUAL EX FACTORY
     etd_on_board: ETD ON BOARD
+    eta: ETA TO KCDC-Warehouse
+    pi_eta: ETA TO KCDC-Warehouse( EX-FACTORYDATE+55days)PI ETA
     ex_factory_month: EX-FACTORY month
     order_month: ORDER month
     fob_lt: FOB LT
@@ -130,10 +132,12 @@ data_base_price_columns:
   EMAX PTE/rod: PF-EMAX COMBO DDP 2026 EFFECTIVE AS OF JUN/12/26-NEW PO
   EMAX PTE/reel: PF-EMAX COMBO DDP 2026 EFFECTIVE AS OF JUN/12/26-NEW PO
 
-# GS PTE Invoice Combo 成本拆分的兜底列。options 版本规则命中时组件列
+# GS PTE / EMAX PTE Invoice Combo 成本拆分的兜底列。options 版本规则命中时组件列
 # 跟随所选价格组（组内 ROD/REEL 列）；此静态配置只兜底无版本解析的路径。
 data_base_component_price_columns:
   GS PTE/rod: EMAX-GS ROD FOB 20260612-NEW PO 留下3%
   GS PTE/reel: EMAX-GS REEL FOB 20260612-NEW PO 留下3%
+  EMAX PTE/rod: PF-EMAX ROD DDP 2026 EFFECTIVE AS OF JUN/12/26-NEW PO
+  EMAX PTE/reel: PF-EMAX REEL DDP 2026 EFFECTIVE AS OF JUN/12/26-NEW PO
 
 invoice_amount_columns: {}

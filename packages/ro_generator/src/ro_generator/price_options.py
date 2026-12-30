@@ -194,6 +194,18 @@ def build_price_book(
     )
 
 
+_SLASH_VERSION_LABEL_RE = re.compile(r"^(.+?)(\d+(?:/\d+)+)$")
+
+
+def _expand_slash_label_aliases(label: str) -> tuple[str, ...]:
+    """展开 `前缀6/7` 类斜杠合并版本标签为独立版本别名（如 `前缀6`、`前缀7`）。"""
+    match = _SLASH_VERSION_LABEL_RE.match(label)
+    if match is None:
+        return ()
+    prefix, versions = match.group(1), match.group(2)
+    return tuple(f"{prefix}{token}" for token in versions.split("/"))
+
+
 def build_price_groups(
     group_labels: Mapping[int, str],
     header_columns: Mapping[str, int],
@@ -201,11 +213,14 @@ def build_price_groups(
     """按行1分组标签把 DATA BASE 列切成组，组内定位 COMBO/ROD/REEL 列。
 
     组范围 = 标签所在列到下一个标签列之间（最后一个组延伸到最右表头列）。
+    斜杠合并标签（如 `中间商价格6/7`）会自动注册对应的单版本别名
+    （`中间商价格6`、`中间商价格7`）；若存在独立字面组，字面组优先。
     """
     col_to_header = {col: h for h, col in header_columns.items()}
     ordered = sorted(group_labels.items())
     max_col = max(header_columns.values(), default=0)
     groups: dict[str, PriceGroup] = {}
+    aliases: list[tuple[str, PriceGroup]] = []
     for i, (start, label) in enumerate(ordered):
         end = ordered[i + 1][0] if i + 1 < len(ordered) else max_col + 1
         combo = rod = reel = None
@@ -220,7 +235,12 @@ def build_price_groups(
                 reel = header
             elif "ROD" in upper and rod is None:
                 rod = header
-        groups[label] = PriceGroup(label=label, combo=combo, rod=rod, reel=reel)
+        group = PriceGroup(label=label, combo=combo, rod=rod, reel=reel)
+        groups[label] = group
+        for alias in _expand_slash_label_aliases(label):
+            aliases.append((alias, group))
+    for alias, group in aliases:
+        groups.setdefault(alias, group)
     return groups
 
 
