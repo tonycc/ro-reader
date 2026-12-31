@@ -247,7 +247,14 @@ pnpm run test:e2e
 pnpm run test:e2e:http
 ```
 
-Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.2`。
+Python 回归覆盖核心装配、API 和启动器；Playwright 覆盖单据预览、导出及隔离真实 HTTP 工作区流程。测试数量以当前收集结果为准。CI 分别覆盖 Python、前端/E2E，以及 macOS/Windows 启动器构建。发布版本见根目录 `VERSION`，当前为 `1.6.3`。
+
+## 1.6.3 更新
+
+- 兼容 **PF** `DATA BASE` 行 1 斜杠合并价格组标签（如 `中间商价格6/7`、`厂家价格3/4`），`options` 填写单版本号（如 `中间商价格7`、`中间商价格4`）时可自动命中且字面独立组优先。
+- 更新 **PF `EMAX PTE`** Invoice 与 PL 模板及规则：Invoice 表头 `F6/G6` 替换为 `ETA TO KCDC-Warehouse:`、PL 表头 `I7/J7` 新增 `ETA TO KCDC-Warehouse：`（均取 `PO RECORD 26` 的 `ETA TO KCDC-Warehouse` 列）；Invoice 明细新增第 `I` 列 `PI ETA DATE`（取 `ETA TO KCDC-Warehouse( EX-FACTORYDATE+55days)PI ETA` 列，兼容日期与分批纯文本）。
+- 启用 **PF `EMAX PTE`** Invoice 的 Combo 成本拆分（跟随所选 DDP 价格组的 `ROD` / `REEL` 列）。
+- 修复 **PF `EMAX PTE`** Invoice 明细及成本拆分区 `PO item Line Number` 漏配问题（改为从 `PO RECORD 26.ITEM LINE#` 取值）；**PF `GS PTE` / `EMAX PTE`** Invoice 表头 `Number of Cartons`（`B16`）自动汇总本单出货总箱数（与同单 PL `TOTAL CTNS` 一致）。
 
 ## 1.6.2 更新
 
