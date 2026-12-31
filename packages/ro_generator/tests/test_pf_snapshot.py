@@ -289,7 +289,7 @@ def test_pf_gs_invoice_uses_invoice_source_rules_and_combo_breakdown(
     assert preview_result.preview is not None
     preview = preview_result.preview
     assert preview.resolved_values["etd_baseline"] == "2026-09-20"
-    assert preview.resolved_values["number_of_cartons"] == ""
+    assert preview.resolved_values["number_of_cartons"] == "3.75"
     assert preview.lines[0]["po_no"] == "4500000001"
     assert preview.lines[0]["item_line_no"] == "20"
     assert preview.lines[0]["sap"] == "10001"

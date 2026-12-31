@@ -943,13 +943,19 @@ def test_pf_emax_invoice_and_pl_eta_pi_eta_and_combo_cost_breakdown(tmp_path: Pa
     assert inv_preview.status == "success", inv_preview.errors
     assert inv_preview.preview is not None
     assert inv_preview.preview.resolved_values["eta"] == "2027-02-19"
+    assert inv_preview.preview.resolved_values["number_of_cartons"] == "5"
+    assert inv_preview.preview.lines[0]["item_line_no"] == "10"
+    assert inv_preview.preview.lines[1]["item_line_no"] == "20"
     assert inv_preview.preview.lines[0]["pi_eta"] == date(2027, 2, 14)
     assert inv_preview.preview.lines[1]["pi_eta"] == "690pcs 2027/1/12, balance 2027/3/2"
     assert [
-        (row["component"], row["unit_price"]) for row in inv_preview.preview.cost_breakdown
+        (row["item_line_no"], row["component"], row["unit_price"])
+        for row in inv_preview.preview.cost_breakdown
     ] == [
-        ("RODS", "$31.00"),
-        ("REELS", "$20.00"),
+        ("10", "RODS", "$31.00"),
+        ("10", "REELS", "$20.00"),
+        ("20", "RODS", "$31.00"),
+        ("20", "REELS", "$20.00"),
     ]
 
     pl_preview = _preview(snapshot, context, "EMAX PTE", ("PL",))
@@ -972,15 +978,22 @@ def test_pf_emax_invoice_and_pl_eta_pi_eta_and_combo_cost_breakdown(tmp_path: Pa
     assert result.status == "success", result.errors
     inv_wb = load_workbook(output_dir / next(f for f in result.files if "INVOICE" in f))
     inv_ws = inv_wb["PF Standard Invoice format"]
+    assert inv_ws["B16"].value == "5"
     assert inv_ws["F6"].value == "ETA TO KCDC-Warehouse:"
     assert inv_ws["G6"].value == "2027-02-19"
+    assert inv_ws["C20"].value == "10"
+    assert inv_ws["C21"].value == "20"
     assert inv_ws["I19"].value == "PI ETA DATE"
     assert inv_ws["I20"].value.date() == date(2027, 2, 14)
     assert inv_ws["I21"].value == "690pcs 2027/1/12, balance 2027/3/2"
+    assert inv_ws["C32"].value == "10"
     assert inv_ws["E32"].value == "PF test item - RODS"
     assert inv_ws["F32"].value == 31
+    assert inv_ws["C33"].value == "10"
     assert inv_ws["E33"].value == "PF test item - REELS"
     assert inv_ws["F33"].value == 20
+    assert inv_ws["C34"].value == "20"
+    assert inv_ws["C35"].value == "20"
     inv_wb.close()
 
     pl_wb = load_workbook(output_dir / next(f for f in result.files if "PL" in f))
