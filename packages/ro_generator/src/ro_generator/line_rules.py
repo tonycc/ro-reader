@@ -278,6 +278,16 @@ _PROFILE_LINE_OVERRIDES: Final[dict[tuple[str, str, str, str], LineFieldOverride
         "source_sheet": SHEET_PO_RECORD,
         "source_field": "item_line",
     },
+    ("pf", "INVOICE", "EMAX PTE", "po_no"): {
+        "rule": 'PO RECORD C列 "PO NO."，按 INV# 筛选',
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "po_no",
+    },
+    ("pf", "INVOICE", "EMAX PTE", "item_line_no"): {
+        "rule": 'PO RECORD D列 "ITEM LINE#"，按 INV# 筛选',
+        "source_sheet": SHEET_PO_RECORD,
+        "source_field": "item_line",
+    },
     ("pf", "PI", "GS PTE", "po_no"): {
         "rule": 'new PO template F列 "PO#"',
     },

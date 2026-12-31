@@ -815,15 +815,20 @@ def build_invoice_model(
     total_qty = sum((dl.quantity for dl in doc_lines), Decimal(0))
     total_amt = _total_amount(doc_lines)
     cost_breakdown = _build_cost_breakdown_lines(tuple(doc_lines))
-    invoice_source_lines = tuple(
-        original_line
-        for original_line, _ in _slice_by_invoice(
-            lines,
-            invoice_no,
-            document_type="INVOICE",
-            seller=seller,
-        )
+    invoice_sliced = _slice_by_invoice(
+        lines,
+        invoice_no,
+        document_type="INVOICE",
+        seller=seller,
     )
+    invoice_cartons = [
+        ctns
+        for original_line, line_quantity in invoice_sliced
+        if (ctns := current_rules().packing_values_for_line(original_line, line_quantity)[0])
+        is not None
+    ]
+    total_carton = sum(invoice_cartons, Decimal(0)) if invoice_cartons else None
+    invoice_source_lines = tuple(original_line for original_line, _ in invoice_sliced)
     header_source_lines = invoice_source_lines or lines
     ship_to = _first_non_empty(line.ship_to for line in header_source_lines)
     manufacturer_address = _first_non_empty(
@@ -848,6 +853,7 @@ def build_invoice_model(
             lines=tuple(doc_lines),
             total_quantity=total_qty,
             total_amount=total_amt,
+            total_carton_count=total_carton,
             cost_breakdown=cost_breakdown,
             invoice_no=inv_no,
             etd_on_board=_resolve_model_etd_on_board(invoice_source_lines),

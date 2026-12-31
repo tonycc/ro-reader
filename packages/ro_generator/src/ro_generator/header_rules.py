@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
+from decimal import Decimal
 from typing import TYPE_CHECKING, Final, TypedDict
 
 from ro_generator.header_multiline import (
@@ -111,6 +112,15 @@ HEADER_FIELD_SPECS: Final[dict[str, HeaderFieldSpec]] = {
         rule="模板固定文本",
         model_attr=None,
         render_keys=("etd_baseline",),
+    ),
+    "number_of_cartons": HeaderFieldSpec(
+        label="Number of Cartons",
+        source_type="manual_input",
+        source_sheet=None,
+        source_field=None,
+        rule="模板留空，业务手工维护",
+        model_attr=None,
+        render_keys=("number_of_cartons",),
     ),
     "ship_to": HeaderFieldSpec(
         label="Ship To",
@@ -390,6 +400,22 @@ _PROFILE_HEADER_OVERRIDES: Final[dict[tuple[str, str, str, str], HeaderFieldOver
         "source_field": "etd_on_board",
         "rule": 'PO RECORD Y列 "ETD ON BOARD"，按 INV# 筛选',
         "model_attr": "etd_on_board",
+    },
+    ("pf", "INVOICE", "GS PTE", "number_of_cartons"): {
+        "label": "Number of Cartons",
+        "source_type": "computed",
+        "source_sheet": None,
+        "source_field": None,
+        "rule": "按本单各明细行出货箱数汇总（与同单 PL TOTAL CTNS 一致）",
+        "model_attr": "total_carton_count",
+    },
+    ("pf", "INVOICE", "EMAX PTE", "number_of_cartons"): {
+        "label": "Number of Cartons",
+        "source_type": "computed",
+        "source_sheet": None,
+        "source_field": None,
+        "rule": "按本单各明细行出货箱数汇总（与同单 PL TOTAL CTNS 一致）",
+        "model_attr": "total_carton_count",
     },
     ("pf", "INVOICE", "EMAX PTE", "eta"): {
         "label": "ETA TO KCDC-Warehouse",
@@ -686,9 +712,10 @@ def build_header_resolved_values(
             document_type=model.document_type,
         )
         model_attr = spec.model_attr if spec is not None else None
-        if field_name in HEADER_MANUAL_KEYS or (
-            spec is not None and spec.source_type == "manual_input"
-        ):
+        is_manual = (spec is not None and spec.source_type == "manual_input") or (
+            field_name in HEADER_MANUAL_KEYS and (spec is None or spec.model_attr is None)
+        )
+        if is_manual:
             resolved_values[field_name] = HEADER_MANUAL_PLACEHOLDERS.get(field_name, "")
             continue
         if field_name in ship_to_values:
@@ -705,6 +732,13 @@ def build_header_resolved_values(
             if value is not None:
                 if isinstance(value, date):
                     resolved_values[field_name] = value.strftime("%Y-%m-%d")
+                elif isinstance(value, Decimal):
+                    normalized = value.normalize()
+                    resolved_values[field_name] = (
+                        format(normalized, "f")
+                        if normalized != normalized.to_integral_value()
+                        else str(int(normalized))
+                    )
                 else:
                     resolved_values[field_name] = str(value)
                 continue
